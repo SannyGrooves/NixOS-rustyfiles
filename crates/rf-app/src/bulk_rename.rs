@@ -680,6 +680,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(windows)]
     #[test]
     fn run_plan_rollback_preserves_files_when_swap_step_fails() {
         use std::os::windows::fs::OpenOptionsExt;

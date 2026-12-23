@@ -8109,6 +8109,7 @@ mod search_tests {
         COLLECT.with(|c| c.borrow_mut().take()).unwrap_or_default()
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_weather_from_position_card_stands_directly_after_the_weather_city_row() {
         crate::dock_page::while_turkish(|| {
@@ -8138,6 +8139,7 @@ mod search_tests {
         assert!(all.iter().all(|f| f.sub == Sub::Shortcuts), "every row is on the keyboard page");
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_dock_page_follows_the_look_page_and_the_search_finds_every_dock_setting_on_it() {
         crate::dock_page::while_turkish(|| {
@@ -8185,6 +8187,7 @@ mod desktop_page_tests {
         COLLECT.with(|c| c.borrow_mut().take()).unwrap_or_default()
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_desktop_page_follows_the_dock_page_and_the_search_finds_every_desktop_setting_on_it() {
         crate::dock_page::while_turkish(|| {
@@ -8596,6 +8599,7 @@ mod placement_tests {
                 assert!(fed.contains(&sub), "fn {func} marks rows for {sub}, which {page:?} does not give rows to: they would never show");
             }
         }
+        #[cfg(windows)]
         for sec in crate::dock_page::Section::ALL {
             assert!(sources_of(Page::Dock).contains(&sec.sub()), "{sec:?}");
         }

@@ -481,6 +481,10 @@ pub mod dock {
         #[derive(Debug, Clone, Copy, Default)]
         pub struct Rect { pub left: i32, pub top: i32, pub right: i32, pub bottom: i32 }
         impl Rect {
+            pub fn width(&self) -> i32 { self.right - self.left }
+            pub fn height(&self) -> i32 { self.bottom - self.top }
+        }
+        impl Rect {
             pub fn new(left: i32, top: i32, right: i32, bottom: i32) -> Self {
                 Self { left, top, right, bottom }
             }

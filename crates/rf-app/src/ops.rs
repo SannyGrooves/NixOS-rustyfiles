@@ -2606,6 +2606,7 @@ mod tests {
     }
 
     /// Issue 862: the keys whose cursor says "link" make shortcuts; Ctrl alone still copies and Shift alone moves.
+    #[cfg(windows)]
     #[test]
     fn alt_or_ctrl_shift_at_the_drop_makes_shortcuts_when_the_source_allows_links() {
         use gpui_platform_windows::dnd_hint::{COPY, LINK, MOVE};

@@ -1025,6 +1025,7 @@ mod live_all {
     /// `RF_BENCH_EXPLORERPP`, `RF_BENCH_DOUBLECMD`, `RF_BENCH_SIGMA`:
     /// `cargo test --release -p rf-app --lib live_all -- --ignored --nocapture`. Ends those apps' processes, so it is never part of
     /// Settings › Speed test. Opens windows on top for a while; writes `%TEMP%\rf-bench-everyone.json`.
+    #[cfg(windows)]
     #[test]
     #[ignore]
     fn against_everyone() {

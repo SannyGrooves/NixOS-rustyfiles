@@ -597,6 +597,7 @@ mod tests {
         assert_eq!(text_renderer_pref("not toml {{{"), P::Auto);
     }
 
+    #[cfg(windows)]
     #[test]
     fn the_dock_stays_on_the_graphics_card_unless_the_user_chose_the_software_renderer() {
         use super::{RendererPref as P, renderer_mode};

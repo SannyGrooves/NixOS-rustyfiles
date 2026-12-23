@@ -29,7 +29,8 @@ pub fn related(sub: Sub) -> &'static [(Sub, &'static str)] {
     }
 }
 
-#[cfg(test)]
+// (it reads the pages of the Dock and the desktop, which only Windows has)
+#[cfg(all(test, windows))]
 mod tests {
     use super::related;
     use crate::settings_nav::{SUBS, Sub};

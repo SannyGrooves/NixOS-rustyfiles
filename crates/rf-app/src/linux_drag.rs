@@ -76,7 +76,8 @@ pub(crate) fn source(el: Stateful<Div>, pressed: bool, paths: impl FnOnce() -> V
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    // (not `super::*`: GPUI's own `test` would come along and take the place of the standard one)
+    use super::{KEYS, Ordering, take_keys};
 
     #[test]
     fn the_keys_of_a_drag_are_used_once() {

@@ -5960,13 +5960,13 @@ impl Workspace {
                 .into_any_element()
         };
         let new_tab_icon = if windows_theme {
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             {
                 crate::icons::windows_theme_icon_glyph(L::Plus)
                     .map(|glyph| crate::icons::windows_theme_glyph(glyph, icon::SM))
                     .unwrap_or_else(fluent_plus)
             }
-            #[cfg(not(target_os = "windows"))]
+            #[cfg(not(any(target_os = "windows", target_os = "linux")))]
             {
                 fluent_plus()
             }
@@ -7351,14 +7351,14 @@ impl Workspace {
         cx: &mut Context<Self>,
         f: impl Fn(&mut Self, &mut Window, &mut Context<Self>) + 'static,
     ) -> AnyElement {
-        #[cfg(target_os = "windows")]
+        #[cfg(any(target_os = "windows", target_os = "linux"))]
         let windows_nav_icon = cx
             .global::<crate::settings::Settings>()
             .windows_file_explorer_theme
             .then(|| crate::icons::windows_theme_icon_glyph(icon))
             .flatten()
             .map(|glyph| crate::icons::windows_theme_glyph(glyph, icon::MD));
-        #[cfg(not(target_os = "windows"))]
+        #[cfg(not(any(target_os = "windows", target_os = "linux")))]
         let windows_nav_icon = None;
         div()
             .id(id)
@@ -7682,7 +7682,7 @@ impl Workspace {
         // (Windows' own pictures in the Explorer look, and in the other one when asked for: issue 382)
         let windows_icons = windows_theme || cx.global::<crate::settings::Settings>().toolbar_windows_icons;
         let toolbar_icon = |icon: L| {
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             if windows_icons {
                 if let Some(glyph) = crate::icons::windows_theme_icon_glyph(icon) {
                     return crate::icons::windows_theme_glyph(glyph, icon_px);
@@ -8107,7 +8107,7 @@ impl Workspace {
         let windows_icons = windows_theme || cx.global::<crate::settings::Settings>().toolbar_windows_icons;
         let accent_icons = cx.global::<crate::settings::Settings>().toolbar_accent_icons;
         let toolbar_icon = |icon: L| {
-            #[cfg(target_os = "windows")]
+            #[cfg(any(target_os = "windows", target_os = "linux"))]
             if windows_icons {
                 if let Some(glyph) = crate::icons::windows_theme_icon_glyph(icon) {
                     return crate::icons::windows_theme_glyph(glyph, icon_px);

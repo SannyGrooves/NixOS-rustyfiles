@@ -11,7 +11,7 @@ pub struct IconAssets;
 impl AssetSource for IconAssets {
     fn load(&self, path: &str) -> gpui::Result<Option<Cow<'static, [u8]>>> {
         let index = ICONS.binary_search_by(|(key, _)| key.cmp(&path));
-        Ok(index.ok().map(|i| Cow::Borrowed(ICONS[i].1)))
+        Ok(index.ok().map(|i| ICONS[i].1).or_else(|| crate::explorer_icons::load(path)).map(Cow::Borrowed))
     }
 
     fn list(&self, prefix: &str) -> gpui::Result<Vec<SharedString>> {

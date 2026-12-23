@@ -1886,7 +1886,7 @@ fn menu_tooltip(tip: SharedString, cx: &mut App) -> AnyView {
 }
 
 fn lucide_menu_icon(icon: L, explorer_context: bool, original_icons: bool, tint: Option<Hsla>) -> AnyElement {
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     if explorer_context && !original_icons {
         if let Some(glyph) = crate::icons::windows_theme_icon_glyph(icon) {
             return crate::icons::windows_theme_glyph(glyph, icon_size());

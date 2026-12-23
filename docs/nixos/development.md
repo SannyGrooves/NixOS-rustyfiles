@@ -34,6 +34,7 @@ windows_file_explorer_theme = true
 icon_theme = "freedesktop"
 icon_theme_pack = "desktop"
 run_in_background = false
+desktop_colors = true
 EOF
 XDG_CONFIG_DIRS=/tmp/rf-xdg:/etc/xdg RUSTYFILES_CONFIG_DIR=/tmp/rf-test RUSTYFILES_MULTI_INSTANCE=1 target/debug/rustyfiles ~
 ```
@@ -47,7 +48,7 @@ nix build
 result/bin/rustyfiles ~
 ```
 
-The tests of `rf-app` do not compile on Linux: some of them use Windows-only parts. That is the same upstream, so test the interface by hand.
+The tests of the interface (`rf-app`) run with `tools/test-linux.sh`. It leaves out the 90 tests in `tools/test-linux-skip.txt`, which only Windows can pass: most use paths such as `C:\Users`. Read that list again after a merge from upstream.
 
 `nix build` does not run the tests, because the tests of the Linux layer need a home folder and a real `/proc`.
 
@@ -90,7 +91,7 @@ DAW-OS pins one commit of this fork. The commit has to be on GitHub.
 
 ## Another Linux distribution or desktop
 
-- **Other NixOS systems:** use `packages.<system>.rustyfiles` of this flake, or call `nix/package.nix` with a nixpkgs that has `rustPackages_1_100`.
-- **Other distributions:** the program needs `libxkbcommon`, `libwayland-client`, `libGL` and `libvulkan` when it starts, and uses `gio`, `gsettings`, `gdbus`, `notify-send`, `udisksctl`, `xdg-mime` and `xdg-open` when they are there. Install the menu entry as `com.rustyfiles.linux.desktop`; the program looks for that name.
+- **Other NixOS systems:** use `nixosModules.default` of this flake (`nix/module.nix`) or `packages.<system>.rustyfiles`, or call `nix/package.nix` with a nixpkgs that has `rustPackages_1_100`.
+- **Other distributions:** the program needs `libxkbcommon`, `libwayland-client`, `libGL` and `libvulkan` when it starts, and uses `gio`, `gsettings`, `gdbus`, `notify-send`, `ffmpeg`, `pw-play`, `udisksctl`, `xdg-mime` and `xdg-open` when they are there. Install the menu entry as `com.rustyfiles.linux.desktop`; the program looks for that name.
 - **Other desktops:** colours, icons and font come from KDE's `kdeglobals`, then from GNOME's settings. A desktop with neither gets the program's own look. The code is `accent` in `crates/rf-linux/src/platform.rs`.
-- **ARM64:** the package allows `aarch64-linux`, but nobody has built it there yet.
+- **ARM64:** `cargo check --target aarch64-unknown-linux-gnu` passes (24 December 2026). Nobody has built the package or run it there yet.

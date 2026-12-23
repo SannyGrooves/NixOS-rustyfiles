@@ -17,22 +17,16 @@ DAW-OS builds this fork at a pinned commit. A fix reaches DAW-OS with a new pin:
 - [ ] **Drag files to other programs on X11.** `rf-gpui` starts such a drag on Wayland only.
 - [ ] **Drag the file out of a DirectLook window** (`drag_out` in `rf-app/src/look/window.rs`), as the list does with `linux_drag.rs`.
 - [ ] **Paste a copied picture or text as a new file** (`get_content` in `clipboard.rs`).
-- [ ] **Convert sound to M4A.** It needs an AAC encoder.
-- [ ] **Convert video.** It needs a decision first: ffmpeg would do it, as a new helper program.
 - [ ] **Select text in a PDF in DirectLook** (`look_pdf.rs`).
 
 ## Later
 
-- [ ] A NixOS module in the root flake, so that a plain install also takes "Show in folder" and `Meta+E` from Dolphin. `v1/module.nix` does this.
-- [ ] Tray icon (`tray`), progress on the taskbar (`taskbar_progress`), system sounds (`sound`), all in `stubs.rs`.
-- [ ] Columns for length, artist and camera (`propcols`).
-- [ ] Rotate pictures (`rotate` in `platform.rs`).
-- [ ] Index of all drives (`indexer`) and a global quick-search key (`hotkey`).
-- [ ] FTP (`ftp` in `stubs.rs`).
-- [ ] KDE service menus in the right-click menu (`ctx_menu.rs`).
-- [ ] All colours of a DAW-OS scheme (`accent` in `platform.rs`, `rf-app/src/theme.rs`).
-- [ ] Open a terminal as administrator.
-- [ ] `Ctrl+Alt+T` opens KDE's terminal instead of switching light and dark: pick another key.
-- [ ] `cargo test -p rf-app` on Linux, an ARM64 build, a test on real hardware, and offering the Linux changes to upstream.
+- [ ] **Rules that sort a folder** (`organize` in `platform.rs` finds and moves nothing). Before it may move files, `ProtectedPaths::from_env` in `rf-core/src/organize/safety.rs` has to know the system folders of Linux.
+- [ ] A global quick-search key on desktops other than KDE Plasma, through the GlobalShortcuts portal.
+- [ ] FTPS: FTP with encryption.
+- [ ] Service menus that are KDE plug-ins.
+- [ ] Larger previews of `.cdr` and `.eps` files in DirectLook, and camera RAW.
+- [ ] A test on real hardware, and running the program on ARM64.
+- [ ] Offer the Linux changes to upstream.
 
 Not planned, Windows only: HyperGlass, the Dock, shell replacement, the Open and Save window, cloud drives. No self-update on purpose: a new version comes with the system.

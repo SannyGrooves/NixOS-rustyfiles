@@ -30,7 +30,8 @@ What the DAW-OS module does with the package:
 
 ```text
 ├── nix/package.nix            the package: libraries, helper programs, menu entry, icons, licence
-├── flake.nix, flake.lock      the package and a dev shell, for work on this fork alone
+├── nix/module.nix             programs.rustyfiles, for NixOS systems other than DAW-OS
+├── flake.nix, flake.lock      the package, the module and a dev shell
 ├── docs/nixos/                these pages
 ├── Cargo.toml, Cargo.lock     the workspace; Cargo.lock pins crates and Git sources
 ├── crates/
@@ -38,6 +39,8 @@ What the DAW-OS module does with the package:
 │   │   ├── src/lib.rs             start-up and command line
 │   │   ├── src/linux_stubs.rs     empty versions of the Windows-only interface parts
 │   │   ├── src/file_manager_service.rs   "Show in folder" for other programs (this fork)
+│   │   ├── src/linux_desktop.rs   tray icon, taskbar progress and global keys, over D-Bus (this fork)
+│   │   ├── src/linux_drag.rs      dragging files (this fork)
 │   │   ├── src/icon_theme.rs      icon themes, the desktop's own among them
 │   │   ├── src/icons.rs           which icon a file or folder gets
 │   │   ├── src/settings.rs        what a changed setting does; font
@@ -47,6 +50,10 @@ What the DAW-OS module does with the package:
 │   │   ├── src/ops.rs             copy, move, delete
 │   │   ├── src/devices.rs         drives and mounting, through udisksctl
 │   │   ├── src/gvfs.rs            network places, through gio
+│   │   ├── src/ftp.rs             FTP servers (this fork)
+│   │   ├── src/indexer.rs, nameindex.rs   the index of file names (this fork)
+│   │   ├── src/servicemenu.rs     commands of KDE programs in the right-click menu (this fork)
+│   │   ├── src/convert_video.rs   converting video, through ffmpeg (this fork)
 │   │   ├── src/thumbnails.rs      thumbnails, shared with other Linux programs
 │   │   └── src/stubs.rs           Windows features that are empty here, and a few that are not
 │   ├── rf-win/                the same for Windows; rf-linux borrows its SFTP and search matcher
@@ -92,6 +99,6 @@ flowchart TD
 ## While it runs
 
 - One process shows all windows; a second start hands its folder to the first one.
-- With `run_in_background = false`, as in DAW-OS, the process ends with its last window.
+- With `run_in_background = false`, as in DAW-OS, the process ends with its last window. Then `Meta+Space` works while a window is open.
 - "Show in folder" starts a second, short process without a window (`rustyfiles --file-manager-service`). It opens the program that the user chose for folders and ends after 20 quiet seconds.
 - There is no updater on Linux. A new version comes with a new image or a rebuild.

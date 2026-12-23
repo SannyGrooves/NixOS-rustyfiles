@@ -8,15 +8,39 @@ A fast file manager written in Rust, packaged for NixOS and Linux, with the look
 
 ## What this fork adds
 
-- **A Nix package.** `nix run` starts it, and it finds its libraries and helper programs by itself.
+- **A Nix package and a NixOS module.** `nix run` starts it, and it finds its libraries and helper programs by itself. `programs.rustyfiles.enable` installs it.
 - **The Explorer look on Linux.** Toolbar pictures come from Microsoft's open-source [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT). No font, icon or logo of Windows is included.
 - **It follows your desktop:** icon theme, font, accent colour, dark and light mode, on KDE Plasma and GNOME.
+- **The parts that upstream has on Windows only,** rebuilt for Linux: sound and video, dragging, FTP, an index of your drives, the tray icon and more.
 - **"Show in folder" from other programs**, such as your browser, opens the file manager that you chose.
 - **Defaults for every user.** A system can set them in `/etc/xdg/rustyfiles/settings.toml`. Your own settings always win.
 
-## Fixed in the last update
+## Fixed in the last updates
 
-23 December 2026. These did not work on Linux before:
+New on 24 December 2026. None of these worked on Linux before:
+
+| | Now |
+|---|---|
+| **Quick search** | `Meta+Space` (the Windows key and Space) opens it from any program on KDE Plasma. An index finds a name on all your drives at once |
+| **Converting video** | To MP4 (H.264, HEVC or AV1), GIF, a single picture, or only its sound. Sound can become M4A too |
+| **Rotating pictures** | To the left or right, from the right-click menu |
+| **Columns** | Dimensions, date taken, camera, artist, album, title and more |
+| **FTP** | Servers open like folders, and copying works in both directions |
+| **Copying from SFTP servers** | `Ctrl+C` did nothing there |
+| **Commands of KDE programs** | They are in the right-click menu, under **Show more options** |
+| **On the desktop** | A tray icon, progress on the taskbar and the sounds of the desktop |
+| **Colours** | All colours of your KDE colour scheme, when you turn that on |
+| **Terminal as administrator** | With the shield beside **Open in terminal** |
+
+| Quick search from any program | Convert a video |
+|---|---|
+| <img alt="The quick search window over the file manager, with files that match the word tone" src="docs/nixos/images/quick-search.png"> | <img alt="The right-click menu of a video, with nine formats under Convert" src="docs/nixos/images/convert.png"> |
+
+With another colour scheme of KDE, the whole window follows:
+
+<img alt="RustyFiles in dark red with light orange text, the colours of the desktop" src="docs/nixos/images/desktop-colours.png" width="100%">
+
+Fixed on 23 December 2026:
 
 | | Before | Now |
 |---|---|---|
@@ -69,17 +93,18 @@ Sound needs PipeWire, which NixOS desktops use. To install it on NixOS and open 
       system = "x86_64-linux";
       modules = [
         ./configuration.nix
+        rustyfiles.nixosModules.default
         {
-          environment.systemPackages = [ rustyfiles.packages.x86_64-linux.rustyfiles ];
+          programs.rustyfiles.enable = true;
           services.gvfs.enable = true; # Windows shares, WebDAV and NFS
-          xdg.mime.defaultApplications."inode/directory" = "com.rustyfiles.linux.desktop";
 
           # The Windows Explorer look, with the icons of your desktop.
           environment.etc."xdg/rustyfiles/settings.toml".text = ''
             windows_file_explorer_theme = true
             icon_theme = "freedesktop"
             icon_theme_pack = "desktop"
-            run_in_background = false
+            desktop_colors = true       # all colours of the KDE colour scheme
+            run_in_background = false   # true: stays ready, with a tray icon
           '';
         }
       ];
@@ -88,11 +113,11 @@ Sound needs PipeWire, which NixOS desktops use. To install it on NixOS and open 
 }
 ```
 
-The package also brings a service for **Show in folder** in browsers and other programs. On KDE Plasma, Dolphin claims the same name, so Dolphin may still answer, and `Meta+E` stays with Dolphin. The [file manager module of DAW-OS](https://github.com/SannyGrooves/Nix-DAW-OS/tree/main/nixdaw/modules) shows how to take both over.
+The module makes RustyFiles the file manager: it opens folders, answers **Show in folder** of browsers and other programs, and on KDE Plasma takes `Meta+E` over from Dolphin. To install it beside your own file manager, add `programs.rustyfiles.defaultFileManager = false;`.
 
 On DAW-OS there is nothing to install: choose it under **File manager** in the ISO DAW Builder.
 
-**Systems:** built for NixOS 26.11 on `x86_64-linux`. It needs Rust 1.100, which the package takes from nixpkgs. The flake also lists `aarch64-linux`, which nobody has built yet.
+**Systems:** built for NixOS 26.11 on `x86_64-linux`. It needs Rust 1.100, which the package takes from nixpkgs. On `aarch64-linux` the code passes the compiler's check, but nobody has built or run it there.
 
 **The `v1` folder** is an earlier, separate package of the released upstream 1.3.3, without the changes above. It has a NixOS module, `programs.rustyfiles`. Its [README](v1/README.md) lists its limits.
 
@@ -117,8 +142,8 @@ What was tried and what was only read in the code is written per feature in [doc
 | ✅ | Preview pane for pictures, text and code, which also plays sound and video; the Shelf to collect files from several folders |
 | ✅ | Address bar that also takes commands; command palette (`F1`); history and quick jump |
 | ✅ | Changes by other programs show at once |
+| ✅ | Columns for the dimensions, camera, artist, album and more |
 | ✅ | 49 languages, dark and light mode, colour themes, icon themes and your own font |
-| ❌ | Columns for the length, artist or camera of a file |
 
 ### Work with files
 
@@ -126,47 +151,48 @@ What was tried and what was only read in the code is written per feature in [doc
 |---|---|
 | ✅ | Copy, move and delete with progress and a choice when names are the same |
 | ✅ | Undo and redo; Recycle Bin with restore, shared with other Linux programs |
-| ✅ | Rename many files at once; rules that sort a folder, with a preview before anything moves |
+| ✅ | Rename many files at once |
 | ✅ | Folder sizes, disk usage as a map, duplicate files, checksums |
 | ✅ | Properties with owner and permissions |
 | ✅ | Git state of files, when `git` is installed |
 | ✅ | Archives open like folders: ZIP, 7z, RAR, tar and ISO. Create and change ZIP, 7z and tar |
 | ✅ | Copy, cut and paste, also to and from other programs such as Dolphin (Wayland) |
 | ✅ | Drag files to a folder, or to another program (Wayland; on X11 inside RustyFiles only) |
-| ✅ | Convert pictures, documents, tables and archives; sound to MP3, FLAC and WAV |
-| ❌ | Converting sound to M4A and converting video; rotating pictures |
+| ✅ | Convert pictures, documents, tables and archives; sound to MP3, FLAC, WAV and M4A; video to MP4, GIF, a picture or sound |
+| ✅ | Rotate pictures |
+| ✅ | Commands that KDE programs add to the right-click menu |
+| ❌ | Rules that sort a folder by themselves: they can be written, but find no files on Linux yet |
 
 ### Open and find
 
 | | Feature |
 |---|---|
-| ✅ | Open files with the default program or another one; open a terminal in the folder |
+| ✅ | Open files with the default program or another one; open a terminal in the folder, also as administrator |
 | ✅ | Be the default file manager, and answer "Show in folder" of other programs |
-| ✅ | Search by name in a folder and everything below it |
+| ✅ | Search by name in a folder and everything below it, or on all drives at once with an index |
+| ✅ | Quick search for files and programs, with `Meta+Space` from any program (KDE Plasma) |
 | ✅ | DirectLook: `Space` shows a picture at full size, a PDF, text, code or the contents of an archive, and plays sound and video |
 | 🟡 | Thumbnails, and PDF in the preview pane: pictures always; video, PDF and office files need a program that makes them. DAW-OS has them |
 | ❌ | Camera RAW and office files in DirectLook |
-| ❌ | An index of all drives, and a key that opens quick search from other programs |
 
 ### Drives and network
 
 | | Feature |
 |---|---|
 | ✅ | Mount and eject drives and USB sticks |
-| ✅ | SFTP servers |
+| ✅ | SFTP and FTP servers. FTP sends files and passwords without encryption, so use it only in a network that you trust |
 | ✅ | Ferry: send files to RustyFiles on other computers in your network, encrypted |
 | 🟡 | Windows shares (SMB), WebDAV and NFS: need GVfs, which DAW-OS turns on. RustyFiles asks for the password |
-| ❌ | FTP |
 
 ### Desktop
 
 | | Feature |
 |---|---|
-| ✅ | Windows Explorer look, with the icons, font and colours of your desktop |
+| ✅ | Windows Explorer look, with the icons, font and colours of your desktop; on KDE all colours of the scheme if you like |
 | ✅ | Wayland and X11; graphics card or processor |
 | ✅ | Notifications, and starting when you sign in |
 | ✅ | Settings for every user, set by the system |
-| ❌ | Tray icon, progress on the taskbar, system sounds |
+| ✅ | Tray icon, progress on the taskbar, sounds of the desktop |
 | ❌ | Windows only: HyperGlass, the Dock, the Open and Save window of other programs, cloud drives |
 
 ## Useful keys
@@ -180,6 +206,7 @@ What was tried and what was only read in the code is written per feature in [doc
 | `Ctrl+L` | Address bar | `Ctrl+F` | Search |
 | `Ctrl+Z`, `Ctrl+Y` | Undo, redo | `F1` | All commands |
 | `Ctrl+Shift+1` to `6` | Change the view | `Ctrl` while dragging | Copy instead of move |
+| `Meta+Space` | Quick search, from any program | `Ctrl+Alt+Shift+T` | Light or dark |
 
 On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 
@@ -187,7 +214,9 @@ On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 
 - **On X11 and on GNOME, copied files stay inside RustyFiles.** Copy and paste with other programs needs a Wayland desktop with the data-control protocol, such as KDE Plasma. On X11 files can also not be dragged to other programs.
 - **Dragging into a DAW was not tried**, only to folders and to Dolphin.
-- **Sound cannot be converted to M4A, and video not at all.**
+- **Rules that sort a folder** find no files on Linux.
+- **Commands of KDE programs** show when they are plain menu files. Those that are plug-ins, such as Ark's, do not.
+- **`Meta+Space` needs KDE Plasma.** With `run_in_background = false` it works while a RustyFiles window is open.
 - **In DirectLook,** text in a PDF cannot be selected, and the file cannot be dragged out of the window.
 - WebDAV, NFS and pictures of office files were not tried.
 - It was tried in an emulator, not on real hardware.

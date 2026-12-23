@@ -44,7 +44,7 @@ The first answer counts:
 
 `kdeglobals` is read from `~/.config` first, then from the folders of `XDG_CONFIG_DIRS`. This is how the DAW-OS defaults in `/etc/xdg` are seen before a user has chosen anything. A font that is not installed is skipped. Colours chosen inside RustyFiles win over the desktop.
 
-Of a DAW-OS colour scheme only the accent and dark or light are followed. The other 14 colours are not.
+With "The desktop's colours" on (`desktop_colors = true`; Settings, Appearance, Theme and colours), the backgrounds and text also come from the KDE colour scheme: the window from `[Colors:Window]`, the file list from `[Colors:View]`. It works while the theme is "Use system setting", and a change shows at once. It is off by default, and on in DAW-OS.
 
 ## System defaults
 
@@ -63,6 +63,7 @@ DAW-OS sets:
 windows_file_explorer_theme = true
 icon_theme = "freedesktop"
 icon_theme_pack = "desktop"
+desktop_colors = true
 run_in_background = false
 ```
 
@@ -73,4 +74,4 @@ The code is `crates/rf-settings/src/system_defaults.rs`.
 - The look was checked in a window on a virtual screen: dark and light, another accent, the glass icons, Inter, the menus, Settings and the Recycle Bin. Not checked: other colour schemes and screens with a scale above 100%.
 - Mica and other glass effects of Windows are not there. The window can be translucent if the desktop supports it.
 - Drives, Home and the Recycle Bin have icons of the desktop, not the pictures of Windows. The tab of the Recycle Bin has a built-in icon.
-- The right-click menu has RustyFiles' own commands only. Linux has no shared menu like the one of Windows, and Dolphin's service menus are not read.
+- The right-click menu has RustyFiles' own commands, and the service menus of KDE under "Show more options".

@@ -1319,6 +1319,9 @@ fn sync_name_index(on: bool, excluded: &[String], hard_drives: bool, drives: &[S
         // a copy with its own settings folder (tests, portable) keeps its index there too
         let dir = match std::env::var_os("RUSTYFILES_CONFIG_DIR").map(std::path::PathBuf::from).or_else(rf_win::portable::data_dir) {
             Some(cfg) => cfg.join("index"),
+            #[cfg(target_os = "linux")]
+            None => dirs::cache_dir().unwrap_or_else(std::env::temp_dir).join("rustyfiles").join("index"),
+            #[cfg(not(target_os = "linux"))]
             None => std::env::var_os("LOCALAPPDATA").map_or_else(std::env::temp_dir, std::path::PathBuf::from).join("rustyfiles").join("index"),
         };
         // RUSTYFILES_INDEX_ROOTS="E:\;F:\" picks the roots (testing)

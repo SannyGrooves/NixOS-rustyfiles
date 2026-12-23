@@ -4237,7 +4237,12 @@ impl FolderView {
                     }
                     // (Windows Search gave up on: the walk keeps saying so)
                     let mut windows_silent = false;
-                    if let Some(paths) = rf_win::indexer::search(&own, &root, include_hidden, max_results) {
+                    // (a drive can be mounted under any folder on Linux, and has an index of its own)
+                    #[cfg(target_os = "linux")]
+                    let known = rf_win::indexer::search_below(&own, &root, include_hidden, max_results);
+                    #[cfg(not(target_os = "linux"))]
+                    let known = rf_win::indexer::search(&own, &root, include_hidden, max_results);
+                    if let Some(paths) = known {
                         let looked_up = t_index.elapsed();
                         found = send_index_hits(&paths, &tx, &cancel);
                         log::info!("search: the index answered \"{query}\" in {} with {} hits ({looked_up:?} to find, {:?} with details)", root.display(), found, t_index.elapsed());

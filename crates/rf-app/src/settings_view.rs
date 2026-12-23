@@ -7744,6 +7744,12 @@ fn program_key_name(key: &str) -> &'static str {
     }
 }
 
+/// How the settings name a drive to index: its letter, and on Linux, where there are none, the folder it is mounted in.
+fn index_key(root: &std::path::Path) -> Option<String> {
+    let root = root.to_string_lossy();
+    if cfg!(target_os = "linux") { Some(root.into_owned()) } else { root.chars().next().map(|c| c.to_ascii_uppercase().to_string()) }
+}
+
 /// The drives to pick from for the drives-to-index card (issue 736), read off the UI thread like
 /// the editors are: a network drive whose server is away answers slowly. With them, the letters
 /// the automatic set would index with and without hard drives, so the card can draw every drive
@@ -7762,7 +7768,7 @@ fn drive_pick(cx: &mut App) -> DrivePick {
                 .spawn(async {
                     let drives = rf_win::drives::list_drives();
                     let letters = |roots: Vec<std::path::PathBuf>| {
-                        roots.iter().filter_map(|r| r.to_string_lossy().chars().next().map(|c| c.to_ascii_uppercase().to_string())).collect::<Vec<_>>()
+                        roots.iter().filter_map(|r| index_key(r)).collect::<Vec<_>>()
                     };
                     (drives, letters(rf_win::indexer::local_roots(false)), letters(rf_win::indexer::local_roots(true)), rf_win::syncroots::list())
                 })
@@ -7785,7 +7791,7 @@ fn index_drives_card(p: &Palette, s: &Settings, cx: &mut App) -> AnyElement {
     let mut rows = v_flex().py_1();
     // (an empty slot of a card reader is no drive to index: Windows lists it, and it has nothing in it)
     for d in drives.into_iter().filter(|d| !d.no_media) {
-        let letter = d.letter.to_ascii_uppercase().to_string();
+        let Some(letter) = index_key(&d.root) else { continue };
         let on = s.index_drives.iter().any(|l| l.eq_ignore_ascii_case(&letter)) || (s.index_drives.is_empty() && auto.contains(&letter));
         let (auto_at_click, letter_at_click) = (auto.iter().cloned().collect::<Vec<String>>(), letter.clone());
         rows = rows.child(
@@ -7950,8 +7956,9 @@ fn index_exclusions(p: &Palette, s: &Settings) -> AnyElement {
                         .min_w_0()
                         .child(div().text_sm().child(t!("Dizine alınmayan klasörler")))
                         .child(div().text_xs().text_color(p.text_secondary).child(format!(
-                            "{} {defaults}, Windows. {}",
+                            "{} {defaults}{}. {}",
                             t!("Her zaman:"),
+                            if cfg!(target_os = "linux") { "" } else { ", Windows" },
                             t!("Bu klasörlerin içinde arama diskte yapılır. Bir klasörü sağ tıklayıp \"Aramada dizine alma\" ile de ekleyebilirsiniz.")
                         ))),
                 )

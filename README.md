@@ -2,7 +2,7 @@
 
 A fast file manager written in Rust, packaged for NixOS and Linux, with the look of Windows File Explorer. It is the default file manager of [DAW-OS](https://github.com/SannyGrooves/Nix-DAW-OS), and works on other NixOS systems too.
 
-This is a fork of [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) (MIT licence), version 1.3.4-beta.2. Upstream calls its Linux version experimental, so please read [what does not work yet](#what-does-not-work-yet).
+**This is an unofficial fork** of [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) by Özer Güzel (MIT licence), version 1.3.4-beta.2. The author does not make or support it, so please do not report problems of the NixOS version there. Upstream calls its Linux version experimental: read [what does not work yet](#what-does-not-work-yet) first.
 
 <img alt="RustyFiles on DAW-OS: a dark window with tabs, an address bar, a toolbar, folders with blue glass icons and a preview pane" src="docs/nixos/images/desktop.png" width="100%">
 
@@ -59,6 +59,7 @@ To install it on NixOS and open folders with it:
             windows_file_explorer_theme = true
             icon_theme = "freedesktop"
             icon_theme_pack = "desktop"
+            run_in_background = false
           '';
         }
       ];
@@ -67,9 +68,17 @@ To install it on NixOS and open folders with it:
 }
 ```
 
+The package also brings a service for **Show in folder** in browsers and other programs. On KDE Plasma, Dolphin claims the same name, so Dolphin may still answer, and `Meta+E` stays with Dolphin. The [file manager module of DAW-OS](https://github.com/SannyGrooves/Nix-DAW-OS/tree/main/nixdaw/modules) shows how to take both over.
+
 On DAW-OS there is nothing to install: choose it under **File manager** in the ISO DAW Builder.
 
-The folder [`v1`](v1/README.md) holds another package: the unchanged release 1.3.3 of upstream, with a NixOS module.
+**Systems:** built for NixOS 26.11 on `x86_64-linux`. It needs Rust 1.100, which the package takes from nixpkgs. The flake also lists `aarch64-linux`, which nobody has built yet.
+
+**The `v1` folder** is an earlier, separate package of the released upstream 1.3.3, without the changes above. It has a NixOS module, `programs.rustyfiles`. Its [README](v1/README.md) lists its limits.
+
+```sh
+nix run 'github:SannyGrooves/NixOS-rustyfiles?dir=v1'
+```
 
 ## All features
 
@@ -172,6 +181,7 @@ The full list with the next steps is in [docs/nixos/todo.md](docs/nixos/todo.md)
 | [Features](docs/nixos/features.md) | Every feature on Linux, and how far it was checked |
 | [Explorer look](docs/nixos/theme-gui.md) | Icons, fonts, colours and system defaults |
 | [To do](docs/nixos/todo.md) | What is missing, most important first |
+| [AGENTS.md](AGENTS.md), [CONTRIBUTING.md](CONTRIBUTING.md) | The rules for changes |
 
 Build it from source:
 
@@ -188,4 +198,4 @@ This fork is about Linux. For Windows and macOS, use the releases of [the origin
 
 ## Credits and licence
 
-RustyFiles is made by [gelenmedya and contributors](https://github.com/gelenmedya/rustyfiles). MIT licence, see [LICENSE](LICENSE). Other people's work inside it is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+RustyFiles is made by Özer Güzel ([gelenmedya](https://github.com/gelenmedya/rustyfiles)) and contributors. MIT licence, see [LICENSE](LICENSE). Other people's work inside it is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

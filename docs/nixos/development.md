@@ -41,7 +41,7 @@ XDG_CONFIG_DIRS=/tmp/rf-xdg:/etc/xdg RUSTYFILES_CONFIG_DIR=/tmp/rf-test RUSTYFIL
 ## Test
 
 ```sh
-cargo test --locked -p rf-linux
+cargo test --locked -p rf-linux -p rf-player
 cargo test --locked -p rf-settings -p rf-ui
 nix build
 result/bin/rustyfiles ~

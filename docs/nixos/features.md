@@ -10,7 +10,7 @@ Read from the code of `crates/rf-linux` and `crates/rf-app` at upstream `1dd021a
 The last column says how far it was checked:
 
 - **seen**: seen to work, on DAW-OS in an emulator or in a window on a virtual screen. Not on real hardware.
-- **tests**: covered by `cargo test -p rf-linux -p rf-settings -p rf-ui`, which pass.
+- **tests**: covered by `cargo test -p rf-linux -p rf-player -p rf-settings -p rf-ui`, which pass.
 - **code**: only read. Not verified.
 
 ## Files and folders
@@ -21,9 +21,11 @@ The last column says how far it was checked:
 | Copy, move, delete, with progress and conflicts | Works | `ops.rs` | seen (copy), tests |
 | Rename, new folder, undo | Works | `platform.rs` `fileops` | seen (rename, undo); new folder code |
 | Trash: move, list, restore, empty | Works, on every drive | `platform.rs` `recycle` | seen (move, list, undo), tests |
-| Copy and paste inside RustyFiles | Works | `platform.rs` `clipboard` | seen, tests |
-| Copy and paste files to or from other programs | Stub: the clipboard holds text and pictures only | `platform.rs` `clipboard` | code |
-| Drag files from the list, to a folder, a tab or another program | Stub: every drag starts through one empty function | `stubs.rs` `dnd::drag_out`, called in `rf-app/src/ops.rs` | code |
+| Copy and paste inside RustyFiles | Works | `clipboard.rs` | seen, tests |
+| Copy, cut and paste files to or from other programs | Works on Wayland with the data-control protocol (KDE Plasma). On X11 and GNOME files stay inside RustyFiles | `clipboard.rs` | seen (both ways with Dolphin), tests |
+| Drag files from the list, to a folder or another program | Works. To another program on Wayland only. `Ctrl` copies | `rf-app/src/linux_drag.rs` | seen (to a folder, with `Ctrl`, to Dolphin); to a tab code |
+| Drag files from Home and from quick search | Works | `rf-app/src/linux_drag.rs` | code |
+| Drag the file out of DirectLook | Stub | `stubs.rs` `dnd::drag_out` | code |
 | Drag files in from another program | Works: `rf-gpui` takes file drops on Wayland and X11 | `rf-gpui` | code |
 | Links | Works: symbolic links | `stubs.rs` `shortcut` | code |
 | Properties, owner and permissions | Works: shown as on Linux | `stubs.rs` `security` | code |
@@ -55,7 +57,7 @@ The last column says how far it was checked:
 | Drives with free space | Works | `devices.rs` | seen |
 | Mount and eject | Works, through `udisksctl` | `devices.rs` | seen |
 | SFTP | Works, own code | `rf-win/src/sftp.rs` | code |
-| SMB, WebDAV, NFS | Partial: needs GVfs (`gio`), a saved login or guest. DAW-OS does not turn GVfs on | `gvfs.rs` | code |
+| SMB, WebDAV, NFS | Partial: needs GVfs, which DAW-OS turns on. Asks for a password, and says so when GVfs is missing | `gvfs.rs` | seen (SMB, guest and with a password); WebDAV and NFS code |
 | FTP | Stub | `stubs.rs` `ftp` | code |
 | Ferry: send files to devices nearby | Works, asks the firewall for open ports | `rf-nearby` | code |
 
@@ -64,13 +66,17 @@ The last column says how far it was checked:
 | Feature | On Linux | Where | Checked |
 |---|---|---|---|
 | Thumbnails of pictures | Works, cache shared with other programs | `thumbnails.rs` | seen, tests |
-| Thumbnails of video, PDF and office files | Partial: needs a program that brings a `.thumbnailer` file. KDE's own thumbnailers do not count | `thumbnails.rs` | code |
+| Thumbnails of video, PDF and office files | Partial: needs a program that brings a `.thumbnailer` file. KDE's own thumbnailers do not count. DAW-OS has them | `thumbnails.rs` | seen (MP4, PDF, PDF in the preview pane); office files code |
 | Preview of pictures, text and code | Works | `rf-app/src/preview.rs` | seen (picture, text) |
-| Preview of PDF, office files, video, camera RAW | Stub | `platform.rs` `look`, `stubs.rs` `preview_host` | code |
-| Playing sound and video in the preview | Stub | `stubs.rs` `preview_host` | code |
+| DirectLook (`Space`): pictures | Works, at full size and turned as the camera says | `look_decode.rs` | seen, tests |
+| DirectLook: PDF | Works, through `pdfinfo` and `pdftoppm`. Text cannot be selected | `look_pdf.rs` | seen, tests |
+| DirectLook: sound and video | Works, sound through PipeWire (`pw-cat`) | `rf-player/src/pipe_sink.rs` | seen (WAV), tests |
+| Playing sound and video in the preview pane | Works. Uses no processor time after it closes | `preview_media.rs`, `rf-app/src/linux_video.rs` | seen (WAV, MP4), tests |
+| Preview of office files and camera RAW | Stub | `platform.rs` `look` | code |
 | Archives: ZIP, 7z, RAR, tar, ISO | Works | `rf-archive` | code |
 | Convert pictures, documents, tables | Works | `stubs.rs` `convert`, `convert_documents.rs` | code |
-| Convert sound and video | Stub | `stubs.rs` `convert_audio`, `convert_video` | code |
+| Convert sound to MP3, FLAC and WAV | Works; not to M4A | `convert_audio.rs` | seen (WAV to MP3), tests |
+| Convert video | Stub | `stubs.rs` `convert_video` | code |
 | Rotate pictures | Stub | `platform.rs` `rotate` | code |
 
 ## Look and desktop

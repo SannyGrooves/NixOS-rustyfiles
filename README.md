@@ -38,7 +38,7 @@ nix run github:SannyGrooves/NixOS-rustyfiles
 
 The first start compiles the program. That takes about 16 minutes on four processor cores, and needs about 8 GB of memory.
 
-To install it on NixOS and open folders with it:
+Sound needs PipeWire, which NixOS desktops use. To install it on NixOS and open folders with it:
 
 ```nix
 {
@@ -52,6 +52,7 @@ To install it on NixOS and open folders with it:
         ./configuration.nix
         {
           environment.systemPackages = [ rustyfiles.packages.x86_64-linux.rustyfiles ];
+          services.gvfs.enable = true; # Windows shares, WebDAV and NFS
           xdg.mime.defaultApplications."inode/directory" = "com.rustyfiles.linux.desktop";
 
           # The Windows Explorer look, with the icons of your desktop.
@@ -94,7 +95,7 @@ What was tried and what was only read in the code is written per feature in [doc
 | ✅ | Dual pane, with a comparison of both folders |
 | ✅ | Views: details, list, cards, grid, photos and columns; grouping and sorting by several columns |
 | ✅ | Sidebar with pinned folders, drives with free space, tags and the Recycle Bin |
-| ✅ | Preview pane for pictures, text and code; the Shelf to collect files from several folders |
+| ✅ | Preview pane for pictures, text and code, which also plays sound and video; the Shelf to collect files from several folders |
 | ✅ | Address bar that also takes commands; command palette (`F1`); history and quick jump |
 | ✅ | Changes by other programs show at once |
 | ✅ | 49 languages, dark and light mode, colour themes, icon themes and your own font |
@@ -111,10 +112,10 @@ What was tried and what was only read in the code is written per feature in [doc
 | ✅ | Properties with owner and permissions |
 | ✅ | Git state of files, when `git` is installed |
 | ✅ | Archives open like folders: ZIP, 7z, RAR, tar and ISO. Create and change ZIP, 7z and tar |
-| ✅ | Convert pictures, documents, tables and archives |
-| 🟡 | Copy and paste: inside RustyFiles only, not with other programs |
-| ❌ | Dragging files from the list |
-| ❌ | Converting sound and video; rotating pictures |
+| ✅ | Copy, cut and paste, also to and from other programs such as Dolphin (Wayland) |
+| ✅ | Drag files to a folder, or to another program (Wayland; on X11 inside RustyFiles only) |
+| ✅ | Convert pictures, documents, tables and archives; sound to MP3, FLAC and WAV |
+| ❌ | Converting sound to M4A and converting video; rotating pictures |
 
 ### Open and find
 
@@ -123,9 +124,9 @@ What was tried and what was only read in the code is written per feature in [doc
 | ✅ | Open files with the default program or another one; open a terminal in the folder |
 | ✅ | Be the default file manager, and answer "Show in folder" of other programs |
 | ✅ | Search by name in a folder and everything below it |
-| ✅ | DirectLook: `Space` shows a picture, text, code or the contents of an archive |
-| 🟡 | Thumbnails: pictures always; video, PDF and office files need a program that makes them |
-| ❌ | Playing sound and video, and showing PDF and office files, in the preview |
+| ✅ | DirectLook: `Space` shows a picture at full size, a PDF, text, code or the contents of an archive, and plays sound and video |
+| 🟡 | Thumbnails, and PDF in the preview pane: pictures always; video, PDF and office files need a program that makes them. DAW-OS has them |
+| ❌ | Camera RAW and office files in DirectLook |
 | ❌ | An index of all drives, and a key that opens quick search from other programs |
 
 ### Drives and network
@@ -135,7 +136,7 @@ What was tried and what was only read in the code is written per feature in [doc
 | ✅ | Mount and eject drives and USB sticks |
 | ✅ | SFTP servers |
 | ✅ | Ferry: send files to RustyFiles on other computers in your network, encrypted |
-| 🟡 | Windows shares (SMB), WebDAV and NFS: need GVfs, and a saved login or guest access |
+| 🟡 | Windows shares (SMB), WebDAV and NFS: need GVfs, which DAW-OS turns on. RustyFiles asks for the password |
 | ❌ | FTP |
 
 ### Desktop
@@ -164,9 +165,8 @@ On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 
 ## What does not work yet
 
-- **Dragging files does nothing**, not even to a folder in the same window. Use cut and paste, or Dolphin.
-- **Files copied in RustyFiles cannot be pasted in other programs**, or the other way round.
-- **`Ctrl+Shift+1` to `6` do not change the view.** Use the **View** menu.
+- **On X11 and on GNOME, copied files stay inside RustyFiles.** Copy and paste with other programs needs a Wayland desktop with the data-control protocol, such as KDE Plasma. On X11 files can also not be dragged to other programs.
+- **Dragging into a DAW was not tried**, only to folders and to Dolphin.
 - It was tried in an emulator, not on real hardware.
 - It does not update itself. A new version comes with your system.
 

@@ -669,6 +669,9 @@ fn open_main_window_handle(
     #[cfg(target_os = "linux")]
     let again = ipc.is_none().then(|| (start.clone(), bounds));
     activate_main_services(cx);
+    // (asked on a thread of its own now, so that the first Convert menu lists all that ffmpeg can make)
+    #[cfg(target_os = "linux")]
+    rf_win::convert_video::encoders_cached();
     #[cfg(windows)]
     if !background::side_process() && !background::one_shot() {
         hyperdrive::apply(cx.global::<settings::Settings>().hyperdrive_enabled, cx);

@@ -10,7 +10,7 @@ use ashpd::zbus;
 use futures::StreamExt as _;
 use futures::executor::block_on;
 use rf_win::desktop_bus::{Ask, asks, hotkey, taskbar_progress::State, tray};
-use zbus::zvariant::{ObjectPath, OwnedValue, Structure, Value};
+use zbus::{ObjectPath, OwnedVariant as OwnedValue, Structure, Variant as Value};
 
 const ITEM: &str = "/StatusNotifierItem";
 const MENU: &str = "/MenuBar";
@@ -308,9 +308,9 @@ impl Desktop {
         accel(&bus, "doRegister", &(&action[..],)).await?;
         self.listen(&bus).await?;
         // 2: it is there now, 4: with this key, and not the one KDE remembers from before
-        let answer = accel(&bus, "setShortcutKeys", &(&action[..], vec![([key, 0, 0, 0],)], 6u32)).await?;
-        let given: Vec<([i32; 4],)> = answer.body().deserialize()?;
-        self.keys[n] = given.iter().any(|(k,)| k[0] == key);
+        let answer = accel(&bus, "setShortcutKeys", &(&action[..], vec![(vec![key, 0, 0, 0],)], 6u32)).await?;
+        let given: Vec<(Vec<i32>,)> = answer.body().deserialize()?;
+        self.keys[n] = given.iter().any(|(k,)| k.first() == Some(&key));
         Ok(self.keys[n])
     }
 

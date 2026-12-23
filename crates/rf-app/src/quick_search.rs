@@ -1434,6 +1434,11 @@ pub fn toggle(cx: &mut App) {
         is_minimizable: false,
         // (opaque with "ClearType text" while the material is Solid; Windows rounds its corners)
         window_background: if bar { WindowBackgroundAppearance::Transparent } else { theme::window_material(search_background(backdrop, glassy, opaque)) },
+        // (a window like any other to KDE, which gives it a title bar unless asked not to)
+        #[cfg(target_os = "linux")]
+        window_decorations: Some(gpui::WindowDecorations::Client),
+        #[cfg(target_os = "linux")]
+        app_id: Some(crate::installer::window_app_id().into()),
         ..Default::default()
     };
     match cx.open_window_sync(opts, move |window, cx| {

@@ -61,6 +61,10 @@ fn why_not(guest: &str, resolves: Option<bool>) -> String {
     if guest == NO_GIO {
         return NO_GIO.to_string();
     }
+    // (gio is there, but nothing that mounts is: glib alone brings gio)
+    if guest.contains("implement mount") {
+        return NO_GVFS.to_string();
+    }
     if guest == ASKS_LOGIN || guest.to_ascii_lowercase().contains("denied") {
         return ASKS_LOGIN.to_string();
     }
@@ -86,6 +90,9 @@ fn host_resolves(uri: &str) -> Option<bool> {
 
 /// What a failed mount says when GVfs's `gio` is not installed (a desktop without GVfs, such as KDE without it).
 const NO_GIO: &str = "GVfs is not installed (the gio command was not found)";
+
+/// What a failed mount says when gio is there and GVfs is not running.
+const NO_GVFS: &str = "GVfs is not turned on (on NixOS: services.gvfs.enable = true)";
 
 /// What a failed mount says when the place wants a user name and password: the app then asks for the password
 /// ([`wants_login`], [`mount_with_password`]).
@@ -258,6 +265,8 @@ fn local_path(uri: &str, limit: Duration) -> Option<PathBuf> {
 fn run_gio(args: &[&str], limit: Duration) -> Result<String, String> {
     let mut child = Command::new("gio")
         .args(args)
+        // (its messages in English, as `why_not` and `unmount` read them)
+        .env("LC_ALL", "C.UTF-8")
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -369,6 +378,7 @@ mod tests {
         assert_eq!(why_not("gio: smb://h:1446/pub/: Failed to mount Windows share: Connection refused", Some(true)), "Connection refused");
         assert_eq!(why_not("gio: smb://nohost.invalid/x/: Failed to mount Windows share: Invalid argument", Some(false)), "server name not resolved");
         assert_eq!(why_not("", None), "could not connect");
+        assert_eq!(why_not("gio: smb://h/pub/: volume doesn\u{2019}t implement mount", Some(true)), NO_GVFS);
         assert_eq!(why_not(NO_GIO, Some(true)), NO_GIO, "not the 'No such file or directory' of a missing share");
     }
 

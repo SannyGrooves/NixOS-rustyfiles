@@ -2994,6 +2994,7 @@ impl FolderView {
                     )
                     .on_mouse_down(MouseButton::Middle, cx.listener(move |this, ev: &MouseDownEvent, _, cx| this.middle_open(vi, ev.modifiers.shift, ev.position, cx)))
                     .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, is_dir, &p, Some(cx.entity().downgrade())))
+                    .map(|d| self.drag_source(d, ei, cx))
                     .on_hover(cx.listener(move |this, on: &bool, window, cx| {
                         this.item_hover(vi, *on, window, cx);
                         if hover_select {
@@ -7140,6 +7141,7 @@ impl FolderView {
             )
             .on_mouse_down(MouseButton::Middle, cx.listener(move |this, ev: &MouseDownEvent, _, cx| this.middle_open(vi, ev.modifiers.shift, ev.position, cx)))
             .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, e.is_dir(), &p, Some(cx.entity().downgrade())))
+            .map(|d| self.drag_source(d, ei, cx))
             // Settings → "Select files and folders on hover"; in a sliced row the tile's fill follows the whole tile.
             .on_hover(cx.listener(move |this, on: &bool, window, cx| {
                 let sliced = part.is_some();
@@ -7306,6 +7308,45 @@ impl FolderView {
 
     fn opens_on_single_click(&self, ei: u32, cx: &App) -> bool {
         hand_cursor(cx.global::<crate::settings::Settings>().single_click, self.entries[ei as usize].is_dir())
+    }
+
+    /// The row or tile of entry `ei`, which can be dragged (`linux_drag`). On Windows the drag starts in `on_drag_motion`.
+    #[cfg(target_os = "linux")]
+    fn drag_source(&self, row: Stateful<Div>, ei: u32, cx: &mut Context<Self>) -> Stateful<Div> {
+        let pressed = self.drag_origin.as_ref().is_some_and(|press| press.item == ei && press.band.is_none());
+        let view = cx.entity().downgrade();
+        let paths = || crate::ops::from_grabbed(self.selection_paths(), self.path_of(ei).as_ref());
+        crate::linux_drag::source(row, pressed, paths, move |cx| {
+            let _ = view.update(cx, |v, _| {
+                v.drag_origin = None;
+                v.slow_click = None;
+                v.hover_pick = None;
+            });
+        })
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn drag_source(&self, row: Stateful<Div>, _: u32, _: &mut Context<Self>) -> Stateful<Div> {
+        row
+    }
+
+    /// The same for a row of Home's recent items.
+    #[cfg(target_os = "linux")]
+    fn home_drag_source(&self, row: Stateful<Div>, path: &Path, cx: &mut Context<Self>) -> Stateful<Div> {
+        let pressed = self.home_press.as_ref().is_some_and(|(p, _)| p == path);
+        let view = cx.entity().downgrade();
+        let paths = || {
+            let shown = self.home_groups.iter().find(|g| g.kind == 5).map(|g| g.items.as_slice()).unwrap_or(&[]);
+            recent_drag_paths(path, &self.recent_selected, shown)
+        };
+        crate::linux_drag::source(row, pressed, paths, move |cx| {
+            let _ = view.update(cx, |v, _| v.home_press = None);
+        })
+    }
+
+    #[cfg(not(target_os = "linux"))]
+    fn home_drag_source(&self, row: Stateful<Div>, _: &Path, _: &mut Context<Self>) -> Stateful<Div> {
+        row
     }
 
     fn on_row_mouse_up(&mut self, vi: usize, ev: &MouseUpEvent, cx: &mut Context<Self>) {
@@ -10545,6 +10586,7 @@ impl FolderView {
                     }),
                 )
                 .when_some(self.path_of(ei), |d, path| file_drop_target(d, path, e.is_dir(), &p, Some(cx.entity().downgrade())))
+                .map(|d| self.drag_source(d, ei, cx))
                 .on_mouse_down(MouseButton::Middle, cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
                     if !names_only || this.hits_name(ei, ev.position) {
                         this.middle_open(vi, ev.modifiers.shift, ev.position, cx);
@@ -12004,8 +12046,12 @@ impl FolderView {
                     // dragged out like a row of the list
                     .on_mouse_down(MouseButton::Left, {
                         let target = target.clone();
-                        cx.listener(move |this, ev: &MouseDownEvent, _, _| this.home_press = Some((target.clone(), ev.position)))
+                        cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
+                            this.home_press = Some((target.clone(), ev.position));
+                            cx.notify();
+                        })
                     })
+                    .map(|d| self.home_drag_source(d, &target, cx))
                     .on_mouse_move(cx.listener(|this, ev: &MouseMoveEvent, _, _| {
                         let Some((path, at)) = this.home_press.as_ref() else { return };
                         if ev.pressed_button != Some(MouseButton::Left) {

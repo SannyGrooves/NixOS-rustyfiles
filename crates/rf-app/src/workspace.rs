@@ -10896,7 +10896,9 @@ pub(crate) fn drop_files_then(paths: &ExternalPaths, dest: PathBuf, cx: &mut App
         use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_CONTROL, VK_MENU, VK_SHIFT};
         (GetAsyncKeyState(VK_CONTROL.0 as i32) < 0, GetAsyncKeyState(VK_SHIFT.0 as i32) < 0, GetAsyncKeyState(VK_MENU.0 as i32) < 0)
     };
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    let (ctrl, shift, alt) = crate::linux_drag::take_keys();
+    #[cfg(not(any(windows, target_os = "linux")))]
     let (ctrl, shift, alt) = (false, false, false);
     drop_with_keys(sources, dest, ctrl, shift, alt, after, cx);
 }

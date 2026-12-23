@@ -2124,11 +2124,21 @@ impl Render for QuickSearch {
                         let item_l = item.clone();
                         let path_r = path.clone();
                         let item_r = item.clone();
+                        // (on Windows the drag starts in `start_drag`)
+                        #[cfg(target_os = "linux")]
+                        let d = {
+                            let pressed = self.drag_press.as_ref().is_some_and(|p| p.path == path && p.button == MouseButton::Left);
+                            let view = cx.entity().downgrade();
+                            crate::linux_drag::source(d, pressed, || vec![path.clone()], move |cx| {
+                                let _ = view.update(cx, |v, _| v.drag_press = None);
+                            })
+                        };
                         d.on_mouse_down(
                             MouseButton::Left,
-                            cx.listener(move |this, ev: &MouseDownEvent, _, _| {
+                            cx.listener(move |this, ev: &MouseDownEvent, _, cx| {
                                 if !this.dragging {
                                     this.drag_press = Some(DragPress { path: path.clone(), item: item_l.clone(), origin: ev.position, button: MouseButton::Left });
+                                    cx.notify();
                                 }
                             }),
                         )

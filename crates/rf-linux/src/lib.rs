@@ -31,6 +31,8 @@ pub mod platform;
 pub mod propcols;
 pub mod recent;
 pub mod search;
+pub mod search;
+pub mod sound;
 pub mod rotate;
 mod stubs;
 mod thumbnails;

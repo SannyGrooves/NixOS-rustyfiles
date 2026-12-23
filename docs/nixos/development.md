@@ -48,7 +48,7 @@ nix build
 result/bin/rustyfiles ~
 ```
 
-The tests of the interface (`rf-app`) run with `tools/test-linux.sh`. It leaves out the 90 tests in `tools/test-linux-skip.txt`, which only Windows can pass: most use paths such as `C:\Users`. Read that list again after a merge from upstream.
+The tests of the interface (`rf-app`) run with `tools/test-linux.sh`. It leaves out the 91 tests in `tools/test-linux-skip.txt`, which only Windows can pass: most use paths such as `C:\Users`. Read that list again after a merge from upstream.
 
 `nix build` does not run the tests, because the tests of the Linux layer need a home folder and a real `/proc`.
 

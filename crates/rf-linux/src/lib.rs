@@ -7,6 +7,7 @@
 #![cfg(target_os = "linux")]
 
 mod ops;
+pub mod clipboard;
 pub mod collate;
 pub mod convert_audio;
 pub mod convert_documents;

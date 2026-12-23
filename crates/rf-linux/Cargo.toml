@@ -35,3 +35,7 @@ russh-sftp = "4"
 tokio = { version = "1", features = ["rt-multi-thread", "net", "time", "sync", "io-util"] }
 # the recursive search's walk (search.rs), as in rf-win
 rayon.workspace = true
+# copied files on the desktop's clipboard (clipboard.rs); all three are in the tree through GPUI
+wayland-client = "0.31"
+wayland-protocols = { version = "0.32", features = ["client", "staging"] }
+wayland-protocols-wlr = { version = "0.3", features = ["client"] }

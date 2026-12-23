@@ -381,11 +381,11 @@ fn blocking_display_path(targets: &[PathBuf], file: &std::path::Path) -> String 
         return file_name();
     };
     let rel = file.strip_prefix(root).unwrap_or(file);
-    let rel = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join("\\");
+    let rel = rel.components().map(|c| c.as_os_str().to_string_lossy()).collect::<Vec<_>>().join(std::path::MAIN_SEPARATOR_STR);
     if rel.is_empty() {
         file_name()
     } else if targets.len() > 1 && root.file_name().is_some() {
-        format!("{}\\{rel}", root.file_name().map(|n| n.to_string_lossy()).unwrap_or_default())
+        format!("{}{}{rel}", root.file_name().map(|n| n.to_string_lossy()).unwrap_or_default(), std::path::MAIN_SEPARATOR)
     } else {
         rel
     }

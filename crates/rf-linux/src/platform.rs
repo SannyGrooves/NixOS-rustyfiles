@@ -270,8 +270,13 @@ pub mod accent {
 
     pub fn parse_hex(text: &str) -> Option<u32> {
         let s = text.trim().trim_start_matches('#');
-        if s.len() != 6 { return None; }
-        u32::from_str_radix(s, 16).ok()
+        if !s.chars().all(|c| c.is_ascii_hexdigit()) { return None; }
+        match s.len() {
+            6 => u32::from_str_radix(s, 16).ok(),
+            // "#abc" is short for "#aabbcc"
+            3 => Some(s.chars().filter_map(|c| c.to_digit(16)).fold(0, |all, d| all << 8 | d * 17)),
+            _ => None,
+        }
     }
 
     pub fn to_hex(color: u32) -> String { format!("#{:06X}", color & 0x00FF_FFFF) }
@@ -1908,6 +1913,8 @@ pub mod fileops {
         }
     }
     pub fn unique_name(dir: &Path, stem: &str, ext: &str) -> PathBuf {
+        // (the interface gives it with its dot, as on Windows)
+        let ext = ext.trim_start_matches('.');
         let base = if ext.is_empty() { stem.to_string() } else { format!("{stem}.{ext}") };
         let first = dir.join(&base);
         if !first.exists() { return first; }

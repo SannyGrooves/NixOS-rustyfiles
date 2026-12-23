@@ -45,8 +45,11 @@ pub fn decode_raw_detail(_path: &Path, _max_side: u32, _preview_orientation: u8,
     anyhow::bail!("RAW decode not implemented on Linux yet")
 }
 
-pub fn same_raw_aspect(_a: (u32, u32), _b: (u32, u32)) -> bool {
-    true
+/// Whether two pictures have the same shape, within a hundredth: a larger one of another shape is cut differently.
+pub fn same_raw_aspect((w, h): (u32, u32), (nw, nh): (u32, u32)) -> bool {
+    let a = u64::from(nw) * u64::from(h);
+    let b = u64::from(w) * u64::from(nh);
+    a != 0 && b != 0 && a.abs_diff(b) <= a.max(b) / 100
 }
 
 /// The size of the picture as it is shown, from its header alone.

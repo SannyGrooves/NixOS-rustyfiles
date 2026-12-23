@@ -92,8 +92,10 @@ pub(super) fn tag_table(store: &rf_core::tags::TagStore) -> HashMap<String, u32>
 /// this runs on the UI thread, before the work goes to a worker.
 pub(super) fn tag_table_in(store: &rf_core::tags::TagStore, folder: &Path) -> HashMap<String, u32> {
     let mut prefix = folder.to_string_lossy().to_lowercase();
-    if !prefix.ends_with('\\') {
-        prefix.push('\\');
+    // (a path of Linux or macOS)
+    let sep = if prefix.starts_with('/') { '/' } else { '\\' };
+    if !prefix.ends_with(sep) {
+        prefix.push(sep);
     }
     let order: HashMap<u32, u32> = store.defs.iter().enumerate().map(|(i, d)| (d.id, i as u32)).collect();
     store
@@ -101,7 +103,7 @@ pub(super) fn tag_table_in(store: &rf_core::tags::TagStore, folder: &Path) -> Ha
         .range::<str, _>((std::ops::Bound::Included(prefix.as_str()), std::ops::Bound::Unbounded))
         .take_while(|(k, _)| k.starts_with(&prefix))
         // (deeper items belong to subfolders: no entry of this listing is one of them)
-        .filter(|(k, _)| !k[prefix.len()..].contains('\\'))
+        .filter(|(k, _)| !k[prefix.len()..].contains(sep))
         .map(|(k, v)| (k.clone(), sortkeys::tag_rank(&v.tags, &|t| order.get(&t).copied())))
         .filter(|&(_, r)| r != NO_RANK)
         .collect()
@@ -493,6 +495,15 @@ mod tests {
         for (k, v) in &t {
             assert_eq!(tag_table(&s)[k], *v);
         }
+    }
+
+    #[test]
+    fn a_folders_table_works_with_slashes() {
+        let mut s = store();
+        for p in ["/home/Me/Kick.wav", "/home/me/deep/snare.wav", "/home/mei.wav"] {
+            s.items.insert(p.to_lowercase(), Tagged { path: p.into(), tags: vec![7] });
+        }
+        assert_eq!(tag_table_in(&s, Path::new("/home/Me")).keys().collect::<Vec<_>>(), vec!["/home/me/kick.wav"]);
     }
 
     #[test]

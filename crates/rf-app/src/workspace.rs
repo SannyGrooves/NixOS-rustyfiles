@@ -4536,7 +4536,7 @@ impl Workspace {
             let Some(here) = v.read(cx).location().path().map(key) else { continue };
             let gone = paths.iter().find(|p| {
                 let r = key(p);
-                !r.is_empty() && (here == r || (here.starts_with(&r) && here.as_bytes().get(r.len()) == Some(&b'\\')))
+                !r.is_empty() && (here == r || (here.starts_with(&r) && matches!(here.as_bytes().get(r.len()), Some(b'\\' | b'/'))))
             });
             if let Some(parent) = gone.and_then(|p| p.parent()).map(Path::to_path_buf) {
                 v.update(cx, |v, cx| v.navigate(Location::Path(parent), cx));
@@ -5324,7 +5324,8 @@ impl Workspace {
         }
         let pick = self.addr_sel.unwrap_or(0);
         if let Some(p) = self.addr_suggest.get(pick).cloned() {
-            let text = format!("{}\\", p.to_string_lossy().trim_end_matches('\\'));
+            let sep = std::path::MAIN_SEPARATOR;
+            let text = format!("{}{sep}", p.to_string_lossy().trim_end_matches(sep));
             self.address.update(cx, |s, cx| s.set_value(text.clone(), window, cx));
             self.update_suggestions(text, cx);
         }

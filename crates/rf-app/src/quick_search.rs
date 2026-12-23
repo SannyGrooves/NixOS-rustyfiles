@@ -1030,7 +1030,8 @@ fn direct_file_path(query: &str) -> Option<Item> {
     let path = Path::new(&*query);
     // A popup has no current folder to resolve relative paths against. A pasted network share
     // can stall on an offline server, so only drive paths are looked up here.
-    if !path.is_absolute() || !matches!(path.components().next(), Some(std::path::Component::Prefix(p)) if matches!(p.kind(), std::path::Prefix::Disk(_))) {
+    // (elsewhere than on Windows a path does not tell where it leads; this runs off the UI thread)
+    if !path.is_absolute() || cfg!(windows) && !matches!(path.components().next(), Some(std::path::Component::Prefix(p)) if matches!(p.kind(), std::path::Prefix::Disk(_))) {
         return None;
     }
     let metadata = std::fs::metadata(path).ok()?;

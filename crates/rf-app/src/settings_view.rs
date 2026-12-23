@@ -3867,6 +3867,14 @@ fn appearance(p: &Palette, s: &Settings, cx: &mut App) -> Vec<AnyElement> {
             Some(t!("Windows Dosya Gezgini görünümünde onun ölçüleri: listede ve kenar çubuğunda 12 piksel Segoe UI (açık temada siyah), Ayrıntılar satırları 28, kenar çubuğu satırları 32 piksel")),
             sw("explorer-metrics", p, s.explorer_metrics, |s, v| s.explorer_metrics = v),
         )),
+        #[cfg(target_os = "linux")]
+        (ag(AppearanceGroup::Theme), card(
+            p,
+            L::Palette,
+            t!("Masaüstünün renkleri"),
+            Some(t!("Sistem temasında pencereler masaüstünün renk düzenindeki bütün renkleri kullanır, yalnızca vurgu rengini değil (KDE)")),
+            sw("desktop-colors", p, s.desktop_colors, |s, v| s.desktop_colors = v),
+        )),
         (ag(AppearanceGroup::Window), card(
             p,
             L::Menu,

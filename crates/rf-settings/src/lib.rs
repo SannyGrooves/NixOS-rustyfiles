@@ -1539,6 +1539,9 @@ pub struct Settings {
     /// With the Windows File Explorer look, File Explorer's own measures (issue 693): Segoe UI at 12 px (9 pt) in the list and the
     /// sidebar, black in the light theme, Details rows 28 px apart at the default size, the sidebar's rows 32.
     pub explorer_metrics: bool,
+    /// Linux: with the theme "System", the windows wear all the colours of the desktop's colour scheme (KDE), not its accent only.
+    #[serde(default)]
+    pub desktop_colors: bool,
     /// With the Windows File Explorer look, menus at the size of Windows' own: rows 24 px apart (Windows' classic menu: 22), 12 px
     /// text, narrower (issue 693).
     pub compact_menus: bool,
@@ -2583,6 +2586,7 @@ impl Default for Settings {
             menu_material: MenuMaterial::default(),
             compact_window: false,
             explorer_metrics: false,
+            desktop_colors: false,
             compact_menus: false,
             commandbar_over_list: false,
             commandbar_on_home: false,
@@ -2956,6 +2960,7 @@ pub static HOME_RECENT_OWN_MENU: std::sync::atomic::AtomicBool = std::sync::atom
 pub static WINDOWS_PLACEHOLDER_ICONS: AtomicU8 = AtomicU8::new(0);
 pub static SOLID_CLEARTYPE: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static EXPLORER_METRICS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub static DESKTOP_COLORS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static COMPACT_MENUS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub static DOCK_ON_RIGHT: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 

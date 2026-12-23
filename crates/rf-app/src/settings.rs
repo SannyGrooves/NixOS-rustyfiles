@@ -68,6 +68,7 @@ impl SettingsExt for Settings {
         WINDOWS_PLACEHOLDER_ICONS.store(self.windows_placeholder_icons.as_u8(), Ordering::Relaxed);
         SOLID_CLEARTYPE.store(self.solid_cleartype, Ordering::Relaxed);
         EXPLORER_METRICS.store(self.windows_file_explorer_theme && self.explorer_metrics, Ordering::Relaxed);
+        DESKTOP_COLORS.store(self.desktop_colors, Ordering::Relaxed);
         COMPACT_MENUS.store(self.windows_file_explorer_theme && self.compact_menus, Ordering::Relaxed);
         self.apply_text_size();
         COMMAND_BAR_HEIGHT.store(self.command_bar_height, Ordering::Relaxed);
@@ -317,6 +318,7 @@ pub(crate) fn window_theme_changed(old: &Settings, new: &Settings) -> bool {
     old.theme != new.theme || old.theme_folder != new.theme_folder || old.accent_color != new.accent_color
         || old.menu_material != new.menu_material || old.font != new.font || old.text_percent != new.text_percent
         || old.windows_file_explorer_theme != new.windows_file_explorer_theme || old.explorer_metrics != new.explorer_metrics
+        || old.desktop_colors != new.desktop_colors
 }
 
 /// Mutates the global settings, applies side effects, saves in the background and refreshes windows.

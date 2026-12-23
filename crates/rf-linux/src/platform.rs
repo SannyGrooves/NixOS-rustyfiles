@@ -53,7 +53,44 @@ pub mod accent {
         dark: bool,
         icons: Option<String>,
         font: Option<String>,
+        colors: Option<Colors>,
     }
+
+    /// The colours of KDE's colour scheme that a window of files has a use for (0xRRGGBB).
+    #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+    pub struct Colors {
+        /// The ground of windows, menus and bars, and that of lists.
+        pub window: u32,
+        pub view: u32,
+        pub text: u32,
+        pub selection: u32,
+        pub selection_text: u32,
+        /// The colour of warnings of harm.
+        pub negative: Option<u32>,
+    }
+
+    impl Colors {
+        pub fn dark(&self) -> bool { luminance(self.window) < 0.5 }
+    }
+
+    /// The scheme in a `kdeglobals`: the colours in it, else those of the scheme it names.
+    fn kde_colors(text: &str, scheme: impl Fn(&str) -> Option<String>) -> Option<Colors> {
+        let read = |text: &str| {
+            let c = |section: &str, key: &str| kde_value_in(text, section, key).and_then(|v| rgb_of(&v));
+            Some(Colors {
+                window: c("Colors:Window", "BackgroundNormal")?,
+                view: c("Colors:View", "BackgroundNormal")?,
+                text: c("Colors:View", "ForegroundNormal")?,
+                selection: c("Colors:Selection", "BackgroundNormal")?,
+                selection_text: c("Colors:Selection", "ForegroundNormal")?,
+                negative: c("Colors:View", "ForegroundNegative"),
+            })
+        };
+        read(text).or_else(|| read(&scheme(&kde_value_in(text, "General", "ColorScheme")?)?))
+    }
+
+    /// The desktop's colour scheme, where there is one (KDE).
+    pub fn desktop_colors() -> Option<Colors> { desktop().colors }
 
     fn home() -> std::path::PathBuf { std::env::var_os("HOME").map(Into::into).unwrap_or_default() }
 
@@ -194,6 +231,7 @@ pub mod accent {
             dark: read_dark(&kde),
             icons: value("Icons", "Theme").filter(|t| !t.is_empty()).or_else(|| gnome().icons),
             font: value("General", "font").and_then(|f| family_of(&f)),
+            colors: kde.iter().find_map(|text| kde_colors(text, scheme_file)),
         };
         *last = Some((std::time::Instant::now(), now.clone(), GNOME.get().is_some()));
         now
@@ -279,6 +317,15 @@ pub mod accent {
             assert_eq!(kde_dark("[General]\nColorScheme=BreezeLight\n[Colors:Window]\nBackgroundNormal=0,0,0\n", scheme), Some(true), "colours in the file win");
             assert_eq!(kde_dark("[General]\nColorScheme=Gone\n", scheme), None);
             assert_eq!(kde_dark("[General]\nAccentColor=1,2,3\n", scheme), None);
+        }
+
+        #[test]
+        fn a_kde_scheme_gives_its_colours() {
+            let scheme = "[Colors:Selection]\nBackgroundNormal=1,2,3\nForegroundNormal=255,255,255\n[Colors:View]\nBackgroundNormal=20,22,24\nForegroundNormal=252,252,252\n[Colors:Window]\nBackgroundNormal=32,35,38\n";
+            let c = kde_colors(scheme, |_| None).unwrap();
+            assert_eq!((c.window, c.view, c.selection, c.negative, c.dark()), (0x202326, 0x141618, 0x010203, None, true));
+            assert_eq!(kde_colors("[General]\nColorScheme=Mine\n", |n| (n == "Mine").then(|| scheme.to_string())), Some(c));
+            assert_eq!(kde_colors("[Colors:Window]\nBackgroundNormal=1,1,1\n", |_| None), None, "half a scheme is none");
         }
 
         #[test]

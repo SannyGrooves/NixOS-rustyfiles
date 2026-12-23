@@ -333,6 +333,12 @@ impl Palette {
             let base = system_accent().map_or(grey, |acc| mix_rgb(grey, acc.base(), share));
             p.window_bg = Hsla { a, ..hex(base) };
         }
+        #[cfg(target_os = "linux")]
+        if rf_settings::DESKTOP_COLORS.load(std::sync::atomic::Ordering::Relaxed) && crate::settings::theme_override() == crate::settings::ThemePref::System {
+            if let Some(c) = rf_win::accent::desktop_colors().filter(|c| c.dark() == p.dark) {
+                apply_desktop(&mut p, &c, rf_win::accent::override_color().is_none());
+            }
+        }
         // the user's theme folder: its colours over these (issues 93 and 94)
         crate::themes::apply(&mut p);
         if crate::settings::theme_override() == crate::settings::ThemePref::Black {
@@ -371,6 +377,35 @@ impl Palette {
     /// Address bar background: `address_bar_bg` from `theme.toml` when set, else `content_bg` (issue 4162).
     pub fn address_bar_fill(&self) -> Hsla {
         self.address_bar_bg.unwrap_or(self.content_bg)
+    }
+}
+
+/// Puts the desktop's colour scheme over a palette. Each surface keeps how much shows through it (that is the material's); lines and
+/// fills are the scheme's text colour, as thin as they were in black or white. `accent`: the scheme's too, not a colour the user chose.
+#[cfg(target_os = "linux")]
+fn apply_desktop(p: &mut Palette, c: &rf_win::accent::Colors, accent: bool) {
+    let over = |slot: &mut Hsla, colour: u32| *slot = hexa(colour, slot.a);
+    for slot in [&mut p.window_bg, &mut p.titlebar_bg, &mut p.sidebar_bg, &mut p.address_bg, &mut p.toolbar_bg, &mut p.bar_bg] {
+        over(slot, c.window);
+    }
+    // (lists are read: their ground is the scheme's own, not half of it)
+    p.content_bg = hexa(c.view, p.content_bg.a.max(0.85));
+    p.card_bg = hex(c.window);
+    p.custom_card = true;
+    over(&mut p.tab_active, if p.dark { c.text } else { c.view });
+    over(&mut p.tile_bg, if p.dark { c.text } else { c.view });
+    over(&mut p.tile_hover, if p.dark { c.text } else { c.window });
+    for slot in [&mut p.border, &mut p.divider, &mut p.hover, &mut p.pressed, &mut p.selection, &mut p.text_secondary, &mut p.text_tertiary] {
+        over(slot, c.text);
+    }
+    p.text = hex(c.text);
+    if accent {
+        p.accent = hex(c.selection);
+        p.accent_text = hex(c.selection_text);
+        p.selection_border = hexa(c.selection, p.selection_border.a);
+    }
+    if let Some(n) = c.negative {
+        p.danger = hex(n);
     }
 }
 

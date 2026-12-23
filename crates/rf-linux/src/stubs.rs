@@ -784,7 +784,24 @@ pub mod keys {
     pub fn ctrl_down() -> bool { false }
     pub fn alt_down() -> bool { false }
     pub fn left_button_down() -> bool { false }
-    pub fn shifted_char(_vk: u16) -> Option<String> { None }
+    /// As on a US keyboard. The layout in use is not known here: `bind_layout_shifted` adds the forms of other layouts.
+    pub fn shifted_char(vk: u16) -> Option<String> {
+        let c = match vk {
+            0x30 => ")",
+            0x31 => "!",
+            0x32 => "@",
+            0x33 => "#",
+            0x34 => "$",
+            0x35 => "%",
+            0x36 => "^",
+            0x37 => "&",
+            0x38 => "*",
+            0x39 => "(",
+            0xC0 => "~",
+            _ => return None,
+        };
+        Some(c.to_string())
+    }
 }
 
 pub mod libraries {

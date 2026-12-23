@@ -508,6 +508,22 @@ fn bind_layout_shifted(cx: &mut App) {
             Err(e) => log::debug!("layout binding {keys:?}: {e}"),
         }
     }
+    // Linux does not tell which layout is in use. These are what Shift+2, 3 and 6 give on the Dutch, German, British and other
+    // layouts, beside the US ones above; none of them stands for another digit of the six there.
+    #[cfg(target_os = "linux")]
+    {
+        let others: [(&str, Box<dyn Action>); 4] =
+            [("ctrl-\"", Box::new(ViewGrid)), ("ctrl-§", Box::new(ViewColumns)), ("ctrl-£", Box::new(ViewColumns)), ("ctrl-&", Box::new(ViewPhotos))];
+        for (keys, action) in others {
+            match KeyBinding::load(keys, action, None, false, None, cx) {
+                Ok(b) => {
+                    bindings.push(b);
+                    forms.push(keys.to_string());
+                }
+                Err(e) => log::debug!("layout binding {keys:?}: {e}"),
+            }
+        }
+    }
     // (one line a layout: a report of "Ctrl+Shift+2 does nothing" can be read against it)
     let forms = forms.join(" ");
     let said = LAYOUT_FORMS.with(|f| f.replace(forms.clone()));

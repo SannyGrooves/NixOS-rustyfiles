@@ -18,6 +18,12 @@
         default = rustyfiles;
       });
 
+      # programs.rustyfiles.enable = true; (nix/module.nix)
+      nixosModules = rec {
+        rustyfiles = ./nix/module.nix;
+        default = rustyfiles;
+      };
+
       devShells = each (
         pkgs:
         let

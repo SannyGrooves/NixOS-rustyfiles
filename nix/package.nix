@@ -57,7 +57,7 @@ rustPackages_1_100.rustPlatform.buildRustPackage {
     ];
   };
 
-  cargoHash = "sha256-Xbk37ofoQ9vlHarrLMtayHo/7bppc3TVbUDvzzeNK/c=";
+  cargoHash = "sha256-LmLHXFBd8RSyXy2eCQ4PeCuLI95BImYllh49dSTV4ws=";
 
   # Cargo.toml also patches a crate that nothing here uses. The vendored sources leave it out, and an
   # offline build stops at a patch that it cannot find.

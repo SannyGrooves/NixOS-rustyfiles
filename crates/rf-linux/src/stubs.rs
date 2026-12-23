@@ -1546,12 +1546,29 @@ pub mod package {
     /// AppImage inherits both.
     pub fn launch_path(exe: &Path) -> PathBuf {
         appimage_of(exe, std::env::var_os("APPIMAGE").map(PathBuf::from), std::env::var_os("APPDIR").map(PathBuf::from))
+            .or_else(|| nix_command_of(exe))
             .unwrap_or_else(|| exe.to_path_buf())
+    }
+
+    /// The command of a Nix package. Its files lie in a folder that goes when an update has replaced it, so an entry that keeps that
+    /// path would stop working; the command's name on PATH always starts the installed version. (`.name-wrapped` is what nixpkgs
+    /// calls the program behind its start script.)
+    fn nix_command_of(exe: &Path) -> Option<PathBuf> {
+        exe.starts_with("/nix/store").then_some(())?;
+        exe.file_name()?.to_str()?.strip_prefix('.')?.strip_suffix("-wrapped").map(PathBuf::from)
     }
 
     fn appimage_of(exe: &Path, appimage: Option<PathBuf>, appdir: Option<PathBuf>) -> Option<PathBuf> {
         let (appimage, appdir) = (appimage?, appdir?);
         (exe.starts_with(&appdir) && appimage.is_absolute()).then_some(appimage)
+    }
+
+    #[cfg(test)]
+    #[test]
+    fn a_nix_package_is_started_by_its_command() {
+        assert_eq!(nix_command_of(Path::new("/nix/store/abc-rustyfiles-1/bin/.rustyfiles-wrapped")), Some(PathBuf::from("rustyfiles")));
+        assert_eq!(nix_command_of(Path::new("/home/u/target/debug/rustyfiles")), None);
+        assert_eq!(nix_command_of(Path::new("/home/u/.rustyfiles-wrapped")), None);
     }
 
     #[cfg(test)]

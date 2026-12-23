@@ -396,22 +396,6 @@ pub mod fast_start {
     pub fn remember(_cx: &gpui::App) {}
 }
 
-pub mod shell_view {
-    use std::path::PathBuf;
-    pub fn copy_ftp(_cx: &mut gpui::App, _items: Vec<(String, bool)>, _cut: bool) {}
-    pub fn copy_items(_cx: &mut gpui::App, _items: Vec<rf_win::shellfolder::ShellChild>, _cut: bool) {}
-    pub fn device_copy_pending() -> bool { false }
-    // (cutting from a server and pasting there moves on the server; Linux keeps no pending server cut)
-    pub fn take_pending_server_cut(_dir_url: &str) -> Option<Vec<String>> { None }
-    pub fn read_only_notice(_cx: &mut gpui::App) {}
-    pub fn sftp_read_only_notice(_cx: &mut gpui::App) {}
-    pub fn take_server_cut(_pasted: &[PathBuf], _dir_url: &str) -> Option<Vec<String>> { None }
-
-    impl crate::folder_view::FolderView {
-        pub fn show_shell_folder_menu(&mut self, _background: bool, _cx: &mut gpui::Context<Self>) {}
-    }
-}
-
 pub mod shellless {
     pub fn op_failure_text(e: &anyhow::Error) -> String { e.to_string() }
 }

@@ -96,6 +96,13 @@ pub fn copy_items(cx: &mut gpui::App, items: Vec<ShellChild>, cut: bool) {
     });
 }
 
+/// (Linux has no shell folders: a phone is mounted by GVfs and is an ordinary folder there)
+#[cfg(not(windows))]
+impl crate::folder_view::FolderView {
+    pub fn show_shell_folder_menu(&mut self, _background: bool, _cx: &mut gpui::Context<Self>) {}
+}
+
+#[cfg(windows)]
 impl crate::folder_view::FolderView {
     /// Right-click in a shell folder (a phone, Libraries…): the shell's own menu for the selected
     /// items, found by their parsing names (they have no path), or for the folder's background.

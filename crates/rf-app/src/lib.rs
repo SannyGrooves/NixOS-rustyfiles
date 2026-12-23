@@ -24,7 +24,7 @@ pub use linux_stubs::{dock, shell, video_thumb};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_stubs::{
     admin_helper, cursor_blur, desktop_page, dock_page, fast_start, glass,
-    glass_watch, gpui_platform_windows, installer, picker, seer, shell_view, shellless, snip,
+    glass_watch, gpui_platform_windows, installer, picker, seer, shellless, snip,
     taskbar_preview, update_splash, video_thumb_helper,
 };
 
@@ -141,7 +141,6 @@ pub mod shell;
 mod snip;
 mod ftp_ask;
 mod sftp_ask;
-#[cfg(windows)]
 mod shell_view;
 mod select_box;
 mod seasonal;

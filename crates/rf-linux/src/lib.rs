@@ -28,6 +28,7 @@ pub mod sftp;
 pub mod tr;
 pub mod openwith;
 pub mod platform;
+pub mod propcols;
 pub mod recent;
 pub mod search;
 pub mod rotate;

@@ -28,6 +28,7 @@ pub mod picture_more;
 pub mod table;
 mod table_out;
 pub mod text;
+pub mod tags;
 pub mod video;
 
 pub use picture_more::{Deep, Frame, Metadata, encode_animation, encode_deep, holds_animation, prepare_exif, read_deep, read_exif};

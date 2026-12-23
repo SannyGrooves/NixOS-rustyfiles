@@ -30,10 +30,9 @@ pub mod openwith;
 pub mod platform;
 pub mod propcols;
 pub mod recent;
-pub mod search;
+pub mod rotate;
 pub mod search;
 pub mod sound;
-pub mod rotate;
 mod stubs;
 mod thumbnails;
 

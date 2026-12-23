@@ -94,7 +94,7 @@ pub fn fields_on(sub: Sub) -> Vec<&'static str> {
 /// The fields a reset of `sub` puts back to their defaults in `settings`, leaving everything else as it is. `language` is kept
 /// even on the language page (the issue asks for it).
 pub fn reset_fields(settings: &mut Settings, sub: Sub) {
-    let defaults = Settings::default();
+    let defaults = Settings::shipped();
     for field in fields_on(sub) {
         if field != "language" {
             copy_field(settings, &defaults, field);
@@ -109,7 +109,7 @@ pub fn reset_fields(settings: &mut Settings, sub: Sub) {
 /// The reset-all (issue 2143): every field that belongs to a page, plus the few that belong to none, back to its default —
 /// except the language (kept, as the issue asks) and the [`KEEP_ALWAYS`] / [`KEEP_PRIVATE`] fields above.
 pub fn reset_all_fields(settings: &mut Settings) {
-    let mut target = Settings::default();
+    let mut target = Settings::shipped();
     target.language = settings.language;
     for field in KEEP_ALWAYS.iter().chain(KEEP_PRIVATE.iter()) {
         copy_field(&mut target, settings, field);
@@ -136,7 +136,7 @@ fn copy_field(to: &mut Settings, from: &Settings, field: &str) {
 /// The fields of `settings` that a reset of `sub` would put back — shown in the confirmation, so the user sees what resets.
 /// (The language is not among them even on its own page: it stays.)
 pub fn changed_on(settings: &Settings, sub: Sub) -> Vec<&'static str> {
-    let defaults = Settings::default();
+    let defaults = Settings::shipped();
     let mine = toml::Table::try_from(settings.clone()).unwrap_or_default();
     let theirs = toml::Table::try_from(&defaults).unwrap_or_default();
     fields_on(sub)
@@ -147,7 +147,7 @@ pub fn changed_on(settings: &Settings, sub: Sub) -> Vec<&'static str> {
 
 /// The fields the reset-all would put back in `settings` (for the confirmation).
 pub fn changed_all(settings: &Settings) -> Vec<&'static str> {
-    let defaults = Settings::default();
+    let defaults = Settings::shipped();
     let mine = toml::Table::try_from(settings.clone()).unwrap_or_default();
     let theirs = toml::Table::try_from(&defaults).unwrap_or_default();
     let mut out: Vec<&'static str> = Vec::new();

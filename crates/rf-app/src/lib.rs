@@ -12,6 +12,8 @@ mod linux_stubs;
 #[cfg(target_os = "linux")]
 mod xwayland;
 #[cfg(target_os = "linux")]
+mod file_manager_service;
+#[cfg(target_os = "linux")]
 pub use linux_stubs::{dock, shell, video_thumb};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_stubs::{
@@ -1283,6 +1285,11 @@ pub fn main() {
     // `--shell-probe`: what the shell host finds, windowless and read-only, before anything else is done (see shell::probe)
     if std::env::args().nth(1).as_deref() == Some(shell::probe::ARG) {
         std::process::exit(shell::probe::run());
+    }
+    // `--file-manager-service`: "Show in folder" of other programs, started by D-Bus, no window (see file_manager_service)
+    #[cfg(target_os = "linux")]
+    if std::env::args().nth(1).as_deref() == Some(file_manager_service::ARG) {
+        std::process::exit(file_manager_service::run());
     }
     // Velopack (installer / updater): first, it may run an install hook and exit
     installer::startup();

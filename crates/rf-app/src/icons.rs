@@ -4,9 +4,13 @@
 use crate::t;
 use crate::image_cache::ImageCache;
 use crate::settings::{PlaceholderIconsPref, Settings};
-use gpui::{AnyElement, App, Entity, InteractiveElement, IntoElement, ParentElement, Pixels, Styled, div, img};
+use gpui::{AnyElement, App, Entity, InteractiveElement, IntoElement, Pixels, Styled, img};
+#[cfg(windows)]
+use gpui::{ParentElement, div};
 use rf_core::Entry;
-use rf_ui::{Icon, IconName as L, LoadingIcon, tokens::icon};
+#[cfg(not(any(windows, target_os = "linux")))]
+use rf_ui::Icon;
+use rf_ui::{IconName as L, LoadingIcon, tokens::icon};
 use std::path::Path;
 
 pub fn loading_icon(side: Pixels, dark: bool, fallback: Option<Category>) -> AnyElement {
@@ -51,11 +55,11 @@ impl RowIcons {
 }
 
 pub fn windows_home_icon(size: Pixels) -> AnyElement {
-    #[cfg(target_os = "windows")]
+    #[cfg(any(target_os = "windows", target_os = "linux"))]
     {
         windows_theme_glyph("\u{E80F}", size)
     }
-    #[cfg(not(target_os = "windows"))]
+    #[cfg(not(any(target_os = "windows", target_os = "linux")))]
     {
         Icon::new(L::House).size(size).into_any_element()
     }
@@ -85,6 +89,12 @@ pub fn windows_theme_glyph(glyph: &'static str, size: Pixels) -> AnyElement {
         .text_size(size)
         .child(glyph)
         .into_any_element()
+}
+
+/// Linux has no Segoe font and none may be shipped: the same picture from the open-source Fluent icons.
+#[cfg(target_os = "linux")]
+pub fn windows_theme_glyph(glyph: &'static str, size: Pixels) -> AnyElement {
+    rf_ui::explorer_icon(glyph, size).into_any_element()
 }
 
 // Pass the static UTF-8 directly to GPUI. No string allocation for each toolbar button.
@@ -159,6 +169,7 @@ mod windows_theme_tests {
             (L::Redo2, "\u{E7A6}"),
         ] {
             assert_eq!(windows_theme_icon_glyph(icon), Some(glyph), "{}", icon.path());
+            assert!(rf_ui::has_explorer_icon(glyph), "no open-source picture for {}", icon.path());
         }
     }
 

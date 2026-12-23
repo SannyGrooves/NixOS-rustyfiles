@@ -2,6 +2,7 @@
 
 mod assets;
 pub mod dialog;
+mod explorer_icons;
 pub mod glass;
 mod icons;
 mod init;
@@ -24,6 +25,7 @@ pub mod tooltip;
 pub mod winapi;
 
 pub use assets::IconAssets;
+pub use explorer_icons::{explorer_icon, has_explorer_icon};
 pub use gpui::prelude::FluentBuilder;
 pub use icons::{Icon, IconName, LoadingIcon};
 pub use init::{Interface, init};

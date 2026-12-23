@@ -36,8 +36,24 @@ pub mod accent {
     // The desktop's accent colour (issue 2): KDE's AccentColor, a pywal palette (the colour a riced Hyprland or Sway desktop is
     // drawn in), GNOME's accent-color. Files are read at once; GNOME's setting needs `gsettings`, asked on a thread of its own so the
     // first paint never waits for it (the next paint has it).
-    static GNOME: std::sync::OnceLock<(Option<u32>, Option<bool>)> = std::sync::OnceLock::new();
+    static GNOME: std::sync::OnceLock<Gnome> = std::sync::OnceLock::new();
     static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+    #[derive(Clone, Default)]
+    struct Gnome {
+        accent: Option<u32>,
+        dark: Option<bool>,
+        icons: Option<String>,
+    }
+
+    /// What the desktop asks for, as last read.
+    #[derive(Clone, Default)]
+    struct Desktop {
+        accent: Option<u32>,
+        dark: bool,
+        icons: Option<String>,
+        font: Option<String>,
+    }
 
     fn home() -> std::path::PathBuf { std::env::var_os("HOME").map(Into::into).unwrap_or_default() }
 
@@ -46,8 +62,44 @@ pub mod accent {
         (p.len() >= 3).then(|| (p[0].min(255) << 16) | (p[1].min(255) << 8) | p[2].min(255))
     }
 
-    fn kde_value(section: &str, key: &str) -> Option<String> {
-        kde_value_in(&std::fs::read_to_string(dirs::config_dir()?.join("kdeglobals")).ok()?, section, key)
+    /// The texts of KDE's `kdeglobals`, the most important first: the user's own file, then the system's (a distribution keeps its
+    /// defaults in /etc/xdg, and a desktop whose user changed nothing has only those).
+    fn kdeglobals() -> Vec<String> {
+        let system = std::env::var("XDG_CONFIG_DIRS").ok().filter(|d| !d.is_empty()).unwrap_or_else(|| "/etc/xdg".into());
+        dirs::config_dir()
+            .into_iter()
+            .chain(system.split(':').map(std::path::PathBuf::from))
+            .filter_map(|d| std::fs::read_to_string(d.join("kdeglobals")).ok())
+            .collect()
+    }
+
+    /// Whether a `kdeglobals` asks for a dark window: by the colours in it, else by the colour scheme it names (KDE's own schemes
+    /// are named only, their colours stay in the scheme's file).
+    fn kde_dark(text: &str, scheme: impl Fn(&str) -> Option<String>) -> Option<bool> {
+        let window = |text: &str| kde_value_in(text, "Colors:Window", "BackgroundNormal").and_then(|v| rgb_of(&v));
+        let bg = window(text).or_else(|| window(&scheme(&kde_value_in(text, "General", "ColorScheme")?)?))?;
+        Some(luminance(bg) < 0.5)
+    }
+
+    fn scheme_file(name: &str) -> Option<String> {
+        // (a name, never a path)
+        (!name.contains('/')).then(|| data_dirs().iter().find_map(|d| std::fs::read_to_string(d.join("color-schemes").join(format!("{name}.colors"))).ok()))?
+    }
+
+    /// The folders of `share`: the user's own, then `$XDG_DATA_DIRS`.
+    pub fn data_dirs() -> Vec<std::path::PathBuf> {
+        let system = std::env::var("XDG_DATA_DIRS").ok().filter(|d| !d.is_empty()).unwrap_or_else(|| "/usr/local/share:/usr/share".into());
+        dirs::data_dir().into_iter().chain(system.split(':').map(std::path::PathBuf::from)).collect()
+    }
+
+    /// The desktop's icon theme: KDE's, else GNOME's. `None` while nothing says (GNOME's answer comes from a thread of its own).
+    pub fn icon_theme() -> Option<String> { desktop().icons }
+
+    /// The desktop's interface font: the family named in KDE's `font` ("Noto Sans,10,-1,5,...").
+    pub fn interface_font() -> Option<String> { desktop().font }
+
+    fn family_of(font: &str) -> Option<String> {
+        font.split(',').next().map(str::trim).filter(|f| !f.is_empty()).map(str::to_string)
     }
 
     /// A value of KDE's `kdeglobals` (an ini file).
@@ -94,9 +146,9 @@ pub mod accent {
         })
     }
 
-    fn gnome() -> (Option<u32>, Option<bool>) {
+    fn gnome() -> Gnome {
         if let Some(v) = GNOME.get() {
-            return *v;
+            return v.clone();
         }
         if !ASKED.swap(true, Ordering::Relaxed) {
             std::thread::spawn(|| {
@@ -106,10 +158,11 @@ pub mod accent {
                 };
                 let accent = ask("accent-color").and_then(|n| gnome_named(&n));
                 let dark = ask("color-scheme").map(|s| s.contains("dark"));
-                let _ = GNOME.set((accent, dark));
+                let icons = ask("icon-theme").map(|n| n.trim_matches('\'').to_string()).filter(|n| !n.is_empty());
+                let _ = GNOME.set(Gnome { accent, dark, icons });
             });
         }
-        (None, None)
+        Gnome::default()
     }
 
     fn luminance(c: u32) -> f32 {
@@ -119,28 +172,34 @@ pub mod accent {
 
     /// (accent, dark), read again at most every few seconds: the palette asks on every paint, and a changed wallpaper (pywal) or
     /// desktop setting is followed soon enough
-    /// The desktop's colour as last read: (when, accent, dark, whether GNOME had answered).
-    static LAST: parking_lot::Mutex<Option<(std::time::Instant, Option<u32>, bool, bool)>> = parking_lot::Mutex::new(None);
+    /// The desktop's choices as last read: (when, what, whether GNOME had answered).
+    static LAST: parking_lot::Mutex<Option<(std::time::Instant, Desktop, bool)>> = parking_lot::Mutex::new(None);
 
     /// Forgets the colour read last: the next look reads the desktop again (a new pywal palette was just written; without this
     /// it showed only once the 3 s were over).
     pub fn forget() { *LAST.lock() = None; }
 
-    fn desktop() -> (Option<u32>, bool) {
+    fn desktop() -> Desktop {
         let mut last = LAST.lock();
         let gnome_now = GNOME.get().is_some();
-        if let Some((at, a, d, had_gnome)) = *last {
-            if at.elapsed() < std::time::Duration::from_secs(3) && had_gnome == gnome_now {
-                return (a, d);
+        if let Some((at, d, had_gnome)) = last.as_ref() {
+            if at.elapsed() < std::time::Duration::from_secs(3) && *had_gnome == gnome_now {
+                return d.clone();
             }
         }
-        let accent = kde_value("General", "AccentColor").and_then(|v| rgb_of(&v)).or_else(|| pywal().map(|p| p.0)).or_else(|| gnome().0);
-        let dark = read_dark();
-        *last = Some((std::time::Instant::now(), accent, dark, GNOME.get().is_some()));
-        (accent, dark)
+        let kde = kdeglobals();
+        let value = |section: &str, key: &str| kde.iter().find_map(|text| kde_value_in(text, section, key));
+        let now = Desktop {
+            accent: value("General", "AccentColor").and_then(|v| rgb_of(&v)).or_else(|| pywal().map(|p| p.0)).or_else(|| gnome().accent),
+            dark: read_dark(&kde),
+            icons: value("Icons", "Theme").filter(|t| !t.is_empty()).or_else(|| gnome().icons),
+            font: value("General", "font").and_then(|f| family_of(&f)),
+        };
+        *last = Some((std::time::Instant::now(), now.clone(), GNOME.get().is_some()));
+        now
     }
 
-    pub fn desktop_accent() -> Option<u32> { desktop().0 }
+    pub fn desktop_accent() -> Option<u32> { desktop().accent }
 
     fn mix(c: u32, with: u32, t: f32) -> u32 {
         let ch = |s: u32| -> u32 {
@@ -181,15 +240,15 @@ pub mod accent {
     pub fn color() -> u32 { override_color().or_else(desktop_accent).unwrap_or(DEFAULT_ACCENT) }
     pub fn dark_from_value(light_theme: Option<u32>) -> bool { light_theme == Some(0) }
     /// KDE's window colour, a pywal background, GNOME's colour scheme, a GTK theme named dark; dark when nothing says.
-    pub fn system_is_dark() -> bool { desktop().1 }
-    fn read_dark() -> bool {
-        if let Some(bg) = kde_value("Colors:Window", "BackgroundNormal").and_then(|v| rgb_of(&v)) {
-            return luminance(bg) < 0.5;
+    pub fn system_is_dark() -> bool { desktop().dark }
+    fn read_dark(kde: &[String]) -> bool {
+        if let Some(dark) = kde.iter().find_map(|text| kde_dark(text, scheme_file)) {
+            return dark;
         }
         if let Some((_, dark)) = pywal() {
             return dark;
         }
-        if let Some(dark) = gnome().1 {
+        if let Some(dark) = gnome().dark {
             return dark;
         }
         std::env::var("GTK_THEME").map_or(true, |t| t.to_ascii_lowercase().contains("dark"))
@@ -207,6 +266,25 @@ pub mod accent {
             let bg = kde_value_in(text, "Colors:Window", "BackgroundNormal").and_then(|v| rgb_of(&v)).unwrap();
             assert!(luminance(bg) < 0.5);
             assert_eq!(kde_value_in(text, "Colors:View", "BackgroundNormal"), None);
+        }
+
+        #[test]
+        fn a_kde_scheme_that_is_only_named_says_dark_or_light() {
+            let scheme = |name: &str| {
+                let bg = match name { "BreezeDark" => "32,35,38", "BreezeLight" => "239,240,241", _ => return None };
+                Some(format!("[Colors:Window]\nBackgroundNormal={bg}\n"))
+            };
+            assert_eq!(kde_dark("[General]\nColorScheme=BreezeDark\n", scheme), Some(true));
+            assert_eq!(kde_dark("[General]\nColorScheme=BreezeLight\n", scheme), Some(false));
+            assert_eq!(kde_dark("[General]\nColorScheme=BreezeLight\n[Colors:Window]\nBackgroundNormal=0,0,0\n", scheme), Some(true), "colours in the file win");
+            assert_eq!(kde_dark("[General]\nColorScheme=Gone\n", scheme), None);
+            assert_eq!(kde_dark("[General]\nAccentColor=1,2,3\n", scheme), None);
+        }
+
+        #[test]
+        fn the_family_is_the_first_part_of_a_qt_font() {
+            assert_eq!(family_of("Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1").as_deref(), Some("Noto Sans"));
+            assert_eq!(family_of(""), None);
         }
 
         #[test]
@@ -4686,6 +4764,16 @@ pub mod recycle {
 
     pub fn empty(_confirm: bool) -> anyhow::Result<()> {
         empty_in(trash().as_ref())
+    }
+
+    /// Empties the trash and counts what is left, as on Windows (issue 5160): the app says how many items stayed behind.
+    pub fn empty_verified(confirm: bool) -> rf_core::recycle_bin::EmptyReport {
+        struct Empty(bool);
+        impl rf_core::recycle_bin::EmptyBackend for Empty {
+            fn count(&self) -> anyhow::Result<u64> { info().map(|(n, _)| n) }
+            fn empty(&self) -> anyhow::Result<()> { empty(self.0) }
+        }
+        rf_core::recycle_bin::empty_through(&Empty(confirm))
     }
 
     fn info_in(trash: Option<&Trash>) -> anyhow::Result<(u64, u64)> {

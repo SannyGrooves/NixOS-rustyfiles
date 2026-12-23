@@ -9,6 +9,7 @@ pub mod dock_parts;
 pub mod merge;
 pub mod quick_command;
 pub mod size_pref;
+pub mod system_defaults;
 
 /// How many files the quick search lists by default, and at most (Settings → Quick search).
 pub const DEFAULT_FILE_RESULT_LIMIT: usize = 7;
@@ -3304,7 +3305,7 @@ impl Settings {
     pub fn load_raw() -> Self {
         let mut s = match Self::read_file(true) {
             FileRead::Read(s) => *s,
-            FileRead::Missing | FileRead::Bad => Settings::default(),
+            FileRead::Missing | FileRead::Bad => Settings::shipped(),
         };
         // what the file held, as a save would write it: the base of every later save's "what did THIS process change" (merge.rs).
         // Taken before the migration, so a migrated value counts as this process's change and is written.
@@ -3338,7 +3339,7 @@ impl Settings {
     pub fn load_followed_with(want_file: bool) -> Option<(Self, toml::Table)> {
         let mut s = match Self::read_file(false) {
             FileRead::Read(s) => *s,
-            FileRead::Missing => Settings::default(),
+            FileRead::Missing => Settings::shipped(),
             FileRead::Bad => return None,
         };
         // (a caller that drops the table, `load_readonly`, does not pay for building it)
@@ -3459,6 +3460,24 @@ impl Settings {
     /// mistyped enum) falls back to its default instead of resetting every setting. Only a
     /// TOML syntax error fails.
     pub fn parse_lenient(text: &str) -> Result<Settings, toml::de::Error> {
+        Self::parse_over(&Settings::shipped(), text)
+    }
+
+    /// The program's defaults with the system's on top (`system_defaults.rs`): what a setting is that the user's file does not name.
+    pub fn shipped() -> Settings {
+        Self::with_defaults_from(&crate::system_defaults::texts())
+    }
+
+    pub(crate) fn with_defaults_from(texts: &[String]) -> Settings {
+        texts.iter().fold(Settings::default(), |base, text| {
+            Self::parse_over(&base, text).unwrap_or_else(|e| {
+                log::warn!("settings: the system's defaults cannot be read: {e}");
+                base
+            })
+        })
+    }
+
+    pub(crate) fn parse_over(defaults: &Settings, text: &str) -> Result<Settings, toml::de::Error> {
         let table: toml::Table = toml::from_str(text)?;
         // (before the loop takes the table apart) a file from before the one switch that has the dock on: which parts does it not name?
         let unnamed: Vec<String> = if matches!(table.get("dock_enabled"), Some(toml::Value::Boolean(true))) && !table.contains_key("dock_one_switch") {
@@ -3466,7 +3485,7 @@ impl Settings {
         } else {
             Vec::new()
         };
-        let mut base = toml::Table::try_from(Settings::default()).unwrap_or_default();
+        let mut base = toml::Table::try_from(defaults).unwrap_or_default();
         // A file that is valid as a whole (nearly every file) needs ONE deserialization. The key-by-key loop below costs a full
         // deserialization and two table clones per key (about 170 keys in a real file, twice before the first paint), and is only
         // needed to find which key is the bad one.
@@ -3573,7 +3592,12 @@ impl Settings {
         };
         // (the baseline moves to what we hold once the save went through or needed no write; a save that did not happen keeps it, so the
         // next one carries the same changes again)
-        crate::merge::save_tracked(&BASELINE, &p, mine, || toml::Table::try_from(Settings::default()).unwrap_or_default());
+        let shipped = || toml::Table::try_from(Settings::shipped()).unwrap_or_default();
+        if !p.exists() && !crate::system_defaults::texts().is_empty() {
+            let baseline = BASELINE.lock().clone().unwrap_or_else(shipped);
+            crate::system_defaults::start_user_file(&p, &baseline, &mine);
+        }
+        crate::merge::save_tracked(&BASELINE, &p, mine, shipped);
     }
 }
 

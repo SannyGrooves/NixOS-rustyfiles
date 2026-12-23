@@ -107,3 +107,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 The interface embeds selected SVGs from Lucide 1.43.0. The [license and copyright notices](crates/rf-ui/assets/icons/LICENSE-LUCIDE)
 cover Lucide (ISC) and the icons derived from Feather (MIT).
+
+## Fluent UI System Icons
+
+On Linux the File Explorer look draws selected SVGs from Microsoft's Fluent UI System Icons 1.1.348
+(github.com/microsoft/fluentui-system-icons) on its toolbar and menus. The
+[MIT licence and copyright notice](crates/rf-ui/assets/icons-explorer/LICENSE-FLUENT) cover them.

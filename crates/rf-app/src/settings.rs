@@ -265,7 +265,8 @@ pub(crate) fn refresh_interface_font(cx: &mut App) -> SharedString {
     // A theme overrides the chosen family only while it is active and the family is available.
     crate::themes::prepare_font(cx);
     let s = cx.global::<Settings>();
-    let explorer_font = s.windows_file_explorer_theme && s.explorer_metrics;
+    // (Segoe UI is Windows' own: on Linux the desktop's font stays, with Explorer's measures too)
+    let explorer_font = cfg!(windows) && s.windows_file_explorer_theme && s.explorer_metrics;
     let chosen = crate::themes::font().or_else(|| s.font.clone());
     let family: SharedString = if let Some(f) = chosen {
         // the built-in Inal Sans is loaded only when it is the chosen font
@@ -276,10 +277,22 @@ pub(crate) fn refresh_interface_font(cx: &mut App) -> SharedString {
         // Variable (other shapes, side by side)
         "Segoe UI".into()
     } else {
-        rf_ui::theme::system_font(cx)
+        desktop_font(cx).unwrap_or_else(|| rf_ui::theme::system_font(cx))
     };
     cx.set_global(InterfaceFont(family.clone()));
     family
+}
+
+/// The interface font chosen in the desktop's settings, when it is installed.
+#[cfg(target_os = "linux")]
+fn desktop_font(cx: &App) -> Option<SharedString> {
+    let family = rf_win::accent::interface_font()?;
+    cx.text_system().all_font_names().contains(&family).then(|| family.into())
+}
+
+#[cfg(not(target_os = "linux"))]
+fn desktop_font(_cx: &App) -> Option<SharedString> {
+    None
 }
 
 /// Rasterize the common pack icons before the next paint. A new pack (or a new light/dark variant)

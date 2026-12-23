@@ -4312,77 +4312,8 @@ pub mod look {
         pub fn raise_without_focus(_hwnd: isize) {}
     }
 
-    pub mod decode {
-        use std::path::Path;
-        use crate::thumbs::Bgra;
-
-        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-        pub enum DecodedSource {
-            Image,
-            WindowsCodec,
-            EmbeddedJpeg,
-            ShellThumbnail,
-            ShellImage,
-        }
-
-        pub struct Decoded {
-            pub source: DecodedSource,
-            pub frames: Vec<(Bgra, u32)>,
-            pub orientation: u8,
-            pub exif: Vec<(String, String)>,
-            pub width: u32,
-            pub height: u32,
-        }
-
-        pub fn is_raw(_ext: &str) -> bool { false }
-        pub fn decode_raw_preview(_path: &Path, _max_side: u32) -> Option<Decoded> { None }
-        pub fn dimensions(_path: &Path) -> Option<(u32, u32)> { None }
-        pub fn decode_full(_path: &Path, _max_side: u32) -> anyhow::Result<Decoded> {
-            anyhow::bail!("image decode not implemented on Linux yet")
-        }
-        pub fn decode_picture(_path: &Path, _max_side: u32) -> anyhow::Result<Decoded> {
-            anyhow::bail!("image decode not implemented on Linux yet")
-        }
-        pub fn decode_raw_detail(
-            _path: &Path,
-            _max_side: u32,
-            _preview_orientation: u8,
-            _preview_size: (u32, u32),
-        ) -> anyhow::Result<Decoded> {
-            anyhow::bail!("RAW decode not implemented on Linux yet")
-        }
-        pub fn same_raw_aspect(_a: (u32, u32), _b: (u32, u32)) -> bool { true }
-    }
-
-    pub mod pdf {
-        use std::path::Path;
-        use crate::thumbs::Bgra;
-
-        pub const MAX_WIDTH: u32 = 4096;
-
-        #[derive(Debug, PartialEq, Eq)]
-        pub enum PdfError { Password, Unreadable }
-        impl std::fmt::Display for PdfError {
-            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-                f.write_str("PDF password error")
-            }
-        }
-        impl std::error::Error for PdfError {}
-
-        pub fn end_process_after_use(_code: i32) {}
-
-        pub struct Pdf;
-        impl Pdf {
-            pub fn open(_path: &Path, _password: Option<&str>) -> anyhow::Result<Pdf> {
-                anyhow::bail!("PDF preview not implemented on Linux yet")
-            }
-            pub fn page_count(&self) -> u32 { 0 }
-            pub fn page_size(&self, _index: u32) -> anyhow::Result<(f32, f32)> { Ok((0.0, 0.0)) }
-            pub fn render(&self, _index: u32, _width: u32) -> anyhow::Result<Bgra> {
-                anyhow::bail!("PDF preview not implemented on Linux yet")
-            }
-        }
-    }
+    pub use crate::look_decode as decode;
+    pub use crate::look_pdf as pdf;
 }
 
 pub mod memory {

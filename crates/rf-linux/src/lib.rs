@@ -15,6 +15,8 @@ pub mod lockers;
 pub mod gvfs;
 // SFTP (issue 1379) and the translator of the shared crates' texts (issue 1225): the Windows build's own code, which is plain
 // Rust. The stubs that stood here left SFTP out and showed those texts in Turkish.
+pub mod look_decode;
+pub mod look_pdf;
 #[path = "../../rf-win/src/sftp.rs"]
 pub mod sftp;
 #[path = "../../rf-win/src/tr.rs"]

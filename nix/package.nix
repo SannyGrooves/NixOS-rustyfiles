@@ -18,6 +18,7 @@
   zstd,
   glib,
   libnotify,
+  poppler-utils,
   udisks,
   xdg-utils,
 }:
@@ -29,10 +30,11 @@ let
     vulkan-loader
     wayland
   ];
-  # gio, gsettings and gdbus; notify-send; udisksctl; xdg-mime and xdg-open.
+  # gio, gsettings and gdbus; notify-send; pdfinfo and pdftoppm; udisksctl; xdg-mime and xdg-open.
   helpers = [
     glib
     libnotify
+    poppler-utils
     udisks
     xdg-utils
   ];

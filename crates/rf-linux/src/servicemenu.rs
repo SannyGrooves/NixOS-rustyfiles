@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use parking_lot::Mutex;
 
 use crate::ctxmenu::{ShellItem, ShellTarget};
-use crate::openwith::{Dirs, Entry, command_lines, find_icon, mime_of, with_parents};
+use crate::openwith::{Dirs, Entry, command_lines, find_icon, mime_of, unescape, with_parents};
 
 /// The commands of the menus that were built last: a menu's row knows its number only.
 static BUILT: Mutex<VecDeque<(u64, Vec<Action>, Vec<PathBuf>)>> = Mutex::new(VecDeque::new());
@@ -107,7 +107,7 @@ fn read(path: &Path, text: &str, kinds: &[Vec<String>], count: usize, writable: 
                 id: format!("{id}:{a}"),
                 path: path.to_path_buf(),
                 name: in_language(g, "Name", lang)?,
-                exec: g.get("Exec").filter(|e| !e.is_empty())?.clone(),
+                exec: unescape(g.get("Exec").filter(|e| !e.is_empty())?),
                 icon: g.get("Icon").or_else(|| main.get("Icon")).cloned().unwrap_or_default(),
                 no_display: false,
             }))

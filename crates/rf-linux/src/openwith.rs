@@ -250,8 +250,17 @@ pub(crate) fn mime_of(ext: &str, data: &[PathBuf]) -> Option<String> {
 }
 
 /// `mime` and the types it is a kind of (`subclasses`), nearest first; every text type is also `text/plain`.
+/// A type's other names (`aliases`) are among them: what is `audio/vnd.wave` today is `audio/x-wav` in most programs' files.
 pub(crate) fn with_parents(mime: &str, data: &[PathBuf]) -> Vec<String> {
     let mut parents: HashMap<String, Vec<String>> = HashMap::new();
+    for d in data {
+        let Ok(text) = std::fs::read_to_string(d.join("mime/aliases")) else { continue };
+        for line in text.lines() {
+            if let Some((alias, name)) = line.split_once(' ') {
+                parents.entry(name.to_string()).or_default().push(alias.to_string());
+            }
+        }
+    }
     for d in data {
         let Ok(text) = std::fs::read_to_string(d.join("mime/subclasses")) else { continue };
         for line in text.lines() {
@@ -388,7 +397,7 @@ pub(crate) fn parse_entry(id: &str, path: &Path, text: &str, lang: &str) -> Opti
     if yes("Hidden") || keys.get("Type").is_some_and(|t| t != "Application") {
         return None;
     }
-    let exec = keys.get("Exec").filter(|e| !e.is_empty())?.clone();
+    let exec = unescape(keys.get("Exec").filter(|e| !e.is_empty())?);
     if let Some(t) = keys.get("TryExec").filter(|t| !t.is_empty())
         && !(if t.contains('/') { Path::new(t).is_file() } else { crate::on_path(t) })
     {
@@ -465,8 +474,31 @@ pub(crate) fn command_lines(entry: &Entry, items: &[PathBuf]) -> Vec<Vec<String>
     }
 }
 
-/// An `Exec` value split into words: double quotes hold a word together, and inside them `\"`, `` \` ``, `\$`
-/// and `\\` stand for the character.
+/// A value as it stands in a `.desktop` file, without the escapes every value there has (`\\` for `\`, `\s`, `\n`, `\t`, `\r`).
+/// The quoting of `Exec` ([`split_exec`]) comes on top of it: `C:\\\\users` in Wine's files is `C:\users`.
+pub(crate) fn unescape(value: &str) -> String {
+    let mut out = String::with_capacity(value.len());
+    let mut chars = value.chars();
+    while let Some(c) = chars.next() {
+        if c != '\\' {
+            out.push(c);
+            continue;
+        }
+        match chars.next() {
+            Some('\\') | None => out.push('\\'),
+            Some('s') => out.push(' '),
+            Some('n') => out.push('\n'),
+            Some('t') => out.push('\t'),
+            Some('r') => out.push('\r'),
+            // (written by hand with one backslash too few: it is for the quoting then)
+            Some(o) => out.extend(['\\', o]),
+        }
+    }
+    out
+}
+
+/// An `Exec` value split into words: double quotes hold a word together, and `\"`, `` \` ``, `\$` and `\\` stand for the
+/// character.
 pub(crate) fn split_exec(exec: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
@@ -479,7 +511,7 @@ pub(crate) fn split_exec(exec: &str) -> Vec<String> {
                 quoted = !quoted;
                 any = true;
             }
-            '\\' if quoted => {
+            '\\' => {
                 if let Some(n) = chars.next() {
                     cur.push(n);
                 }
@@ -544,10 +576,21 @@ mod tests {
     }
 
     #[test]
+    fn a_type_is_known_by_its_other_names() {
+        let dir = std::env::temp_dir().join(format!("rf-aliases-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("mime")).unwrap();
+        std::fs::write(dir.join("mime/aliases"), "audio/x-wav audio/vnd.wave\n").unwrap();
+        assert_eq!(with_parents("audio/vnd.wave", std::slice::from_ref(&dir)), ["audio/vnd.wave", "audio/x-wav"]);
+        let _ = std::fs::remove_dir_all(dir);
+    }
+
+    #[test]
     fn exec_words_keep_their_quotes_together() {
         assert_eq!(split_exec(r#"env "A B" tool %f"#), ["env", "A B", "tool", "%f"]);
         assert_eq!(split_exec(r#"sh -c "echo \"hi\" \$HOME""#), ["sh", "-c", r#"echo "hi" $HOME"#]);
         assert_eq!(split_exec(r#"a "" b"#), ["a", "", "b"]);
+        assert_eq!(split_exec(&unescape(r#"sh -c "printf '%%s\\\\n' \\"\\$@\\"" x %F"#)), ["sh", "-c", r#"printf '%%s\n' "$@""#, "x", "%F"]);
+        assert_eq!(split_exec(&unescape(r"wine C:\\\\users\\\\Live\\ 12.exe %f")), ["wine", r"C:\users\Live 12.exe", "%f"]);
     }
 
     #[test]

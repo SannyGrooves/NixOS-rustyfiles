@@ -448,7 +448,7 @@ pub mod apps {
             let v = v.trim();
             match k.trim() {
                 "Name" => name = v.to_string(),
-                "Exec" => exec = v.to_string(),
+                "Exec" => exec = crate::openwith::unescape(v),
                 "Icon" => icon = v.to_string(),
                 "TryExec" => try_exec = Some(v.to_string()),
                 "Type" => kind = v.to_string(),
@@ -504,7 +504,7 @@ pub mod apps {
     /// here: the app list starts a program, not a file), `%i` the icon, `%c` the name, `%k` the desktop file, `%%` a percent.
     fn exec_argv(exec: &str, icon: &str, name: &str, desktop_file: &str) -> Option<Vec<String>> {
         let mut out = Vec::new();
-        for w in crate::thumbnails::split_args(exec) {
+        for w in crate::openwith::split_exec(exec) {
             // A field code may stand inside an argument ("--title=%c"), so each argument is rebuilt with its
             // codes expanded, and one left empty is dropped (issue 1362, the Desktop Entry spec).
             let mut word = String::new();
@@ -5477,13 +5477,34 @@ pub mod single_instance {
     }
 
     pub struct InstanceGuard;
-    pub struct Presence;
+    /// An announcement (see [`announce`]): taken back when it is dropped.
+    pub struct Presence(#[allow(dead_code)] std::fs::File);
+
+    /// The file whose lock is the announcement of `what`; the lock goes with its process however that ends.
+    fn sign(what: &str) -> Option<std::fs::File> {
+        let dir = std::path::PathBuf::from(std::env::var_os("XDG_RUNTIME_DIR").filter(|d| !d.is_empty())?);
+        std::fs::OpenOptions::new().read(true).write(true).create(true).truncate(false).open(dir.join(format!("{what}.sign"))).ok()
+    }
 
     pub fn session_id() -> u32 { 0 }
     pub fn instance_name() -> String { "rustyfiles".into() }
-    pub fn announce(_what: &str) -> Option<Presence> { Some(Presence) }
-    pub fn is_announced(_what: &str) -> bool { false }
-    pub fn wait_until_gone(_what: &str) -> bool { true }
+    pub fn announce(what: &str) -> Option<Presence> {
+        let f = sign(what)?;
+        // (someone who only looks holds it for a moment)
+        for _ in 0..20 {
+            match f.try_lock() {
+                Ok(()) => return Some(Presence(f)),
+                Err(std::fs::TryLockError::WouldBlock) => std::thread::sleep(Duration::from_millis(50)),
+                Err(_) => return None,
+            }
+        }
+        None
+    }
+    pub fn is_announced(what: &str) -> bool {
+        sign(what).is_some_and(|f| matches!(f.try_lock_shared(), Err(std::fs::TryLockError::WouldBlock)))
+    }
+    /// Blocks until the announcement is taken back or its owner is gone.
+    pub fn wait_until_gone(what: &str) -> bool { sign(what).is_some_and(|f| f.lock_shared().is_ok()) }
     pub fn acquire(_message: &str) -> Role { Role::Primary(InstanceGuard) }
     // The other programs (DirectLook, the dock's search) talk over the same kind of socket as the file manager's own launches
     // (`handover`): one per program and user in $XDG_RUNTIME_DIR, a line over and "ok" back. Issue 2: as stubs, Space in rustyfiles
@@ -5531,6 +5552,24 @@ pub mod single_instance {
             assert!(matches!(acquire_app(&app, "second"), Role::Forwarded));
             assert_eq!(rx.recv_timeout(Duration::from_secs(2)).unwrap(), "second");
             crate::handover::unbind(&app);
+        }
+
+        #[test]
+        fn an_announcement_lasts_until_it_is_taken_back() {
+            if std::env::var_os("XDG_RUNTIME_DIR").is_none() {
+                return;
+            }
+            let what = format!("rf-test-sign-{}", std::process::id());
+            assert!(!is_announced(&what));
+            let here = announce(&what);
+            assert!(here.is_some() && is_announced(&what));
+            let (w, began) = (what.clone(), std::time::Instant::now());
+            let waiter = std::thread::spawn(move || wait_until_gone(&w));
+            std::thread::sleep(Duration::from_millis(200));
+            drop(here);
+            assert!(waiter.join().unwrap() && began.elapsed() >= Duration::from_millis(190));
+            assert!(!is_announced(&what));
+            let _ = std::fs::remove_file(std::path::Path::new(&std::env::var_os("XDG_RUNTIME_DIR").unwrap()).join(format!("{what}.sign")));
         }
 
         #[test]

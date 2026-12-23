@@ -21,7 +21,7 @@ mod linux_video;
 pub use linux_stubs::{dock, shell, video_thumb};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_stubs::{
-    admin_helper, convert_video_helper, cursor_blur, desktop_page, dock_page, fast_start, glass,
+    admin_helper, cursor_blur, desktop_page, dock_page, fast_start, glass,
     glass_watch, gpui_platform_windows, installer, picker, seer, shell_view, shellless, snip,
     taskbar_preview, update_splash, video_thumb_helper,
 };
@@ -37,7 +37,6 @@ mod convert_defaults;
 mod convert_ring;
 mod convert_table;
 mod convert_video;
-#[cfg(windows)]
 mod convert_video_helper;
 #[cfg(windows)]
 mod cursor_blur;

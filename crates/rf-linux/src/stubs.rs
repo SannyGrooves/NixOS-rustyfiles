@@ -1840,11 +1840,6 @@ pub mod convert {
     }
 }
 
-pub mod convert_video {
-    pub fn encoders() -> rf_convert::Encoders { rf_convert::Encoders::default() }
-    pub fn encoders_cached() -> rf_convert::Encoders { rf_convert::Encoders::default() }
-    pub fn default_options() -> rf_convert::VideoOptions { rf_convert::VideoOptions::default() }
-}
 
 pub mod thumb_disk {
     use std::path::{Path, PathBuf};

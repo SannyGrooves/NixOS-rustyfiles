@@ -454,12 +454,6 @@ pub mod video_thumb_helper {
     pub fn run() -> i32 { 0 }
 }
 
-pub mod convert_video_helper {
-    pub const ARG: &str = "--convert-video-helper";
-    pub fn is_arg(_first: Option<&str>) -> bool { false }
-    pub fn run(_args: &[String]) -> i32 { 0 }
-}
-
 pub mod cursor_blur {
     use std::sync::atomic::AtomicBool;
     pub use rf_win::cursor_blur::ARG;

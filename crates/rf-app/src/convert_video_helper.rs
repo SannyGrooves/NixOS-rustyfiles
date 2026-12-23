@@ -83,6 +83,12 @@ pub fn run(args: &[String]) -> i32 {
     }
 }
 
+#[cfg(not(windows))]
+fn lower_priority() {
+    rf_win::convert_video::lower_priority();
+}
+
+#[cfg(windows)]
 fn lower_priority() {
     use windows::Win32::System::Threading::{BELOW_NORMAL_PRIORITY_CLASS, GetCurrentProcess, SetPriorityClass};
     unsafe {

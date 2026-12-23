@@ -1726,8 +1726,9 @@ fn text_convert_targets(items: &[PathBuf]) -> Vec<rf_convert::TextFormat> {
 fn audio_convert_targets(items: &[PathBuf]) -> Vec<rf_convert::AudioFormat> {
     let exts: Vec<String> = items.iter().map(|p| rf_convert::ext_of(p)).collect();
     let mut targets = rf_convert::audio_targets(exts.iter().map(String::as_str));
-    // (AAC is made by Windows' encoder, and there is no other here)
-    if cfg!(target_os = "linux") {
+    // (AAC is made by Windows' encoder there and by ffmpeg here)
+    #[cfg(target_os = "linux")]
+    if !rf_win::convert_video::available() {
         targets.retain(|t| *t != rf_convert::AudioFormat::M4a);
     }
     targets

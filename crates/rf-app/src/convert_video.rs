@@ -169,6 +169,10 @@ pub fn convert_all(
 
 /// The targets of the "Dönüştür" menu for a selection; empty unless every item is a video (told by the names alone).
 pub fn targets(items: &[PathBuf]) -> Vec<VideoTarget> {
+    #[cfg(target_os = "linux")]
+    if !rf_win::convert_video::available() {
+        return Vec::new();
+    }
     let exts: Vec<String> = items.iter().map(|p| rf_convert::ext_of(p)).collect();
     // (asked only when a video is there: the question starts a thread the first time)
     if !exts.is_empty() && exts.iter().all(|e| rf_convert::is_video(e)) {

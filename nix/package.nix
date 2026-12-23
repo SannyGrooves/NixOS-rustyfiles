@@ -16,6 +16,7 @@
   vulkan-loader,
   wayland,
   zstd,
+  ffmpeg-headless,
   glib,
   libnotify,
   poppler-utils,
@@ -30,8 +31,9 @@ let
     vulkan-loader
     wayland
   ];
-  # gio, gsettings and gdbus; notify-send; pdfinfo and pdftoppm; udisksctl; xdg-mime and xdg-open.
+  # ffmpeg and ffprobe; gio, gsettings and gdbus; notify-send; pdfinfo and pdftoppm; udisksctl; xdg-mime and xdg-open.
   helpers = [
+    ffmpeg-headless
     glib
     libnotify
     poppler-utils

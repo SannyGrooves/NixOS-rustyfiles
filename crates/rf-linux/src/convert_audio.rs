@@ -1,5 +1,5 @@
 //! Converts one audio file on Linux: WAV and FLAC by rf-convert's own writers, MP3 by its own encoder. The same steps as on Windows
-//! (rf-win's convert_audio.rs), without the system's encoders. There is no AAC encoder, so an `.m4a` file cannot be made.
+//! (rf-win's convert_audio.rs), without the system's encoders. The AAC of an `.m4a` file is made by ffmpeg, when it is there.
 
 use std::fs::File;
 use std::io::{BufWriter, Write};
@@ -62,7 +62,7 @@ pub fn convert_file(
     progress: &mut dyn FnMut(f32),
     cancel: &dyn Fn() -> bool,
 ) -> anyhow::Result<Option<PathBuf>> {
-    anyhow::ensure!(format != AudioFormat::M4a, "there is no AAC encoder on Linux");
+    anyhow::ensure!(format != AudioFormat::M4a || crate::convert_video::available(), "an M4A file needs ffmpeg");
     let reader = AudioReader::open(source)?;
     let bits = output_bits(options, reader.bits_per_sample);
     let (mut rate, channels) = plain_output(reader.sample_rate, reader.channels, format, options);
@@ -76,6 +76,7 @@ pub fn convert_file(
         let sink: Box<dyn PcmSink> = match format {
             AudioFormat::Wav => Box::new(WavSink::new(BufWriter::new(file), rate, channels, bits)?),
             AudioFormat::Flac => Box::new(FlacSink::new(BufWriter::new(file), rate, channels, bits)?),
+            AudioFormat::M4a => Box::new(crate::convert_video::AacSink::new(&dest, rate, channels, options.bitrate_kbps)?),
             _ => {
                 let n = usize::from(channels);
                 let encoder = Mp3Encoder::new(rate, n, options.bitrate_kbps)?;
@@ -125,7 +126,10 @@ mod tests {
     #[test]
     fn a_wav_becomes_flac_mp3_and_wav() {
         let d = scratch("formats");
-        for (from, format, rate) in [(44_100, AudioFormat::Flac, 44_100), (96_000, AudioFormat::Flac, 96_000), (44_100, AudioFormat::Mp3, 44_100), (96_000, AudioFormat::Mp3, 48_000), (44_100, AudioFormat::Wav, 44_100)] {
+        for (from, format, rate) in [(44_100, AudioFormat::Flac, 44_100), (96_000, AudioFormat::Flac, 96_000), (44_100, AudioFormat::Mp3, 44_100), (96_000, AudioFormat::Mp3, 48_000), (44_100, AudioFormat::Wav, 44_100), (44_100, AudioFormat::M4a, 44_100)] {
+            if format == AudioFormat::M4a && !crate::convert_video::available() {
+                continue;
+            }
             let wav = tone(&d, from);
             let mut last = 0.0;
             let made = convert_file(&wav, format, &AudioOptions::default(), &|_| {}, &mut |p| last = p, &|| false).unwrap().unwrap();
@@ -152,7 +156,6 @@ mod tests {
         let wav = tone(&d, 44_100);
         let go = |f, stop: bool| convert_file(&wav, f, &AudioOptions::default(), &|_| {}, &mut |_| {}, &|| stop);
         assert!(go(AudioFormat::Mp3, true).unwrap().is_none());
-        assert!(go(AudioFormat::M4a, false).is_err());
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 1);
         let _ = std::fs::remove_dir_all(d);
     }

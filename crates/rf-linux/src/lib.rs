@@ -10,6 +10,7 @@ mod ops;
 pub mod clipboard;
 pub mod collate;
 pub mod convert_audio;
+pub mod convert_video;
 pub mod convert_documents;
 mod preview_media;
 mod devices;

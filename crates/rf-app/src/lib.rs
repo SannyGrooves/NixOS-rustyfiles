@@ -14,6 +14,8 @@ mod xwayland;
 #[cfg(target_os = "linux")]
 mod file_manager_service;
 #[cfg(target_os = "linux")]
+mod linux_desktop;
+#[cfg(target_os = "linux")]
 mod linux_drag;
 #[cfg(target_os = "linux")]
 mod linux_video;
@@ -790,6 +792,8 @@ fn save_and_quit(cx: &mut App) {
         if look_leaves {
             rf_win::single_instance::send_to(&look::ipc::app_name(), &look::ipc::Msg::Quit.encode());
         }
+        #[cfg(target_os = "linux")]
+        rf_win::hotkey::release();
         rf_win::indexer::stop();
         let _ = tx.send(());
     });
@@ -1194,6 +1198,8 @@ pub(crate) fn start_mark(step: &str) {
 }
 
 fn run_ui(interface: rf_ui::Interface, launch: impl FnOnce(&mut App) + 'static) {
+    #[cfg(target_os = "linux")]
+    linux_desktop::start();
     gpui_platform::application().with_assets(rf_ui::IconAssets).run(move |cx| {
         // (the shell's launches go off this thread: see rf_win::shell::off_ui)
         rf_win::shell::mark_ui_thread();

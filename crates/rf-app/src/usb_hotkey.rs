@@ -58,7 +58,11 @@ pub fn release_for_capture() {
 
 /// Why the configured hotkey does not work, if it doesn't.
 pub fn problem() -> Option<rf_win::hotkey::HotkeyError> {
-    HELD.lock().unwrap().as_ref().and_then(|(_, e)| e.clone())
+    let known = HELD.lock().unwrap().as_ref().and_then(|(_, e)| e.clone());
+    // (on Linux the desktop answers later than `sync` returns)
+    #[cfg(target_os = "linux")]
+    let known = known.or_else(|| rf_win::hotkey::refused(1));
+    known
 }
 
 /// Routes hotkey presses to the app (call once at startup).

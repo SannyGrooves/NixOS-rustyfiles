@@ -2765,7 +2765,8 @@ impl Default for Settings {
             look_pictures_open: false,
             directlook_enabled: true,
             quick_search: true,
-            quick_search_keys: "alt-space".into(),
+            // (Alt+Space is the search of KDE itself)
+            quick_search_keys: if cfg!(target_os = "linux") { "win-space" } else { "alt-space" }.into(),
             web_search: WebSearch::Google,
             quick_search_bookmarks: true,
             quick_search_file_limit: crate::DEFAULT_FILE_RESULT_LIMIT,

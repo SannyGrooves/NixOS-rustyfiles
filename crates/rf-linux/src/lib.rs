@@ -14,13 +14,14 @@ pub mod convert_video;
 pub mod convert_documents;
 mod preview_media;
 mod devices;
+pub mod desktop_bus;
 mod exif;
-mod inotify;
 pub mod indexer;
+mod inotify;
 pub mod lockers;
 pub mod gvfs;
-// SFTP (issue 1379) and the translator of the shared crates' texts (issue 1225): the Windows build's own code, which is plain
 pub mod nameindex;
+// SFTP (issue 1379) and the translator of the shared crates' texts (issue 1225): the Windows build's own code, which is plain
 // Rust. The stubs that stood here left SFTP out and showed those texts in Turkish.
 pub mod look_decode;
 pub mod look_pdf;
@@ -38,6 +39,7 @@ pub mod sound;
 mod stubs;
 mod thumbnails;
 
+pub use desktop_bus::{hotkey, taskbar_progress, tray};
 pub use platform::*;
 pub use stubs::*;
 

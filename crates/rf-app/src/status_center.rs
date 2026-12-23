@@ -2418,6 +2418,8 @@ pub fn sync_taskbar(ops: &Entity<Ops>, cx: &mut App) {
         return;
     }
     LAST.with(|l| l.set((state, windows.len())));
+    #[cfg(target_os = "linux")]
+    rf_win::taskbar_progress::set(0, state);
     for w in windows {
         let _ = w.update(cx, |_, window, _| {
             use raw_window_handle::{HasWindowHandle, RawWindowHandle};

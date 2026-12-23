@@ -634,40 +634,6 @@ pub mod folder_custom {
     pub fn icon_on_another_computer(_icon: &Path, _from: Option<&Path>) -> bool { false }
 }
 
-pub mod ftp {
-    use std::path::Path;
-    pub fn is_ftp(p: &Path) -> bool {
-        let s = p.to_string_lossy().to_ascii_lowercase();
-        s.starts_with("ftp://") || s.starts_with("ftps://")
-    }
-    pub fn is_remote(p: &Path) -> bool {
-        is_ftp(p) || crate::sftp::is_sftp(p)
-    }
-    pub fn list(_url: &str) -> anyhow::Result<Vec<rf_core::Entry>> { anyhow::bail!("FTP not enabled yet") }
-    pub fn list_or_ask(url: &str) -> anyhow::Result<Vec<rf_core::Entry>> { list(url) }
-    #[derive(Debug, Clone)]
-    pub struct Question {
-        pub url: String,
-        pub server: String,
-        pub user: Option<String>,
-        pub refused: Option<String>,
-    }
-    impl Question {
-        pub fn decode(_error: &str, _url: &str) -> Option<Question> { None }
-    }
-    pub fn set_login(_url: &str, _user: String, _password: String) {}
-    pub fn download(_url: &str, _dest: &Path) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn download_into(_url: &str, _is_dir: bool, _dest_dir: &Path) -> std::io::Result<std::path::PathBuf> {
-        Err(std::io::Error::new(std::io::ErrorKind::Unsupported, "FTP not enabled yet"))
-    }
-    pub fn upload(_src: &Path, _url: &str) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn upload_tree(_src: &Path, _url: &str) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn delete(_url: &str, _is_dir: bool) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn make_dir(_url: &str, _name: &str) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn rename(_url: &str, _new_name: &str) -> anyhow::Result<()> { anyhow::bail!("FTP not enabled yet") }
-    pub fn wininet_message(e: &anyhow::Error) -> String { e.to_string() }
-}
-
 pub mod glass {
     #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
     pub enum CaptureMode { #[default] Off, Affinity, Legacy }
@@ -1752,43 +1718,3 @@ pub mod fp_guard {
     pub fn taken_away() -> u32 { 0 }
 }
 
-pub mod remote {
-    use std::path::{Path, PathBuf};
-
-    use crate::sftp;
-
-    // (a server's items, as rf-win's remote.rs: SFTP is here, FTP is not yet)
-    fn is_sftp(url: &str) -> bool { sftp::is_sftp(Path::new(url)) }
-    fn unsupported() -> std::io::Error {
-        std::io::Error::new(std::io::ErrorKind::Unsupported, "FTP is not implemented on Linux yet")
-    }
-
-    pub fn delete(url: &str, is_dir: bool) -> std::io::Result<()> { if is_sftp(url) { sftp::delete(url, is_dir) } else { Err(unsupported()) } }
-    pub fn rename(url: &str, new_name: &str) -> std::io::Result<()> { if is_sftp(url) { sftp::rename(url, new_name) } else { Err(unsupported()) } }
-    pub fn make_dir(dir_url: &str, name: &str) -> std::io::Result<()> { if is_sftp(dir_url) { sftp::make_dir(dir_url, name) } else { Err(unsupported()) } }
-    pub fn new_file(dir_url: &str, name: &str) -> std::io::Result<()> { if is_sftp(dir_url) { sftp::new_file(dir_url, name) } else { Err(unsupported()) } }
-    pub fn download(url: &str, dest: &Path) -> std::io::Result<()> { if is_sftp(url) { sftp::download(url, dest) } else { Err(unsupported()) } }
-    pub fn download_into(url: &str, is_dir: bool, dest_dir: &Path) -> std::io::Result<PathBuf> {
-        if is_sftp(url) { sftp::download_into(url, is_dir, dest_dir) } else { Err(unsupported()) }
-    }
-    pub fn download_checked(url: &str, is_dir: bool, dest_dir: &Path, stop: &dyn Fn() -> bool) -> std::io::Result<sftp::Fetched> {
-        if is_sftp(url) { sftp::download_checked(url, is_dir, dest_dir, stop) } else { Err(unsupported()) }
-    }
-    pub fn list(url: &str) -> std::io::Result<Vec<rf_core::Entry>> { if is_sftp(url) { sftp::list(url) } else { Err(unsupported()) } }
-    pub fn upload_tree_as(local: &Path, dir_url: &str, name: &str) -> std::io::Result<()> {
-        if is_sftp(dir_url) { sftp::upload_tree_as(local, dir_url, name) } else { Err(unsupported()) }
-    }
-    // (as rf-win's remote.rs: an SFTP server tells names apart by case, an FTP server does not)
-    pub fn same_name(dir_url: &str, a: &str, b: &str) -> bool {
-        if is_sftp(dir_url) { a == b } else { a.to_lowercase() == b.to_lowercase() }
-    }
-    pub fn kept_name(name: &str, is_dir: bool, taken: &dyn Fn(&str) -> bool) -> String {
-        let (stem, ext) = match name.rfind('.') {
-            Some(i) if i > 0 && !is_dir => (&name[..i], &name[i..]),
-            _ => (name, ""),
-        };
-        (2..).map(|n| format!("{stem} ({n}){ext}")).find(|c| !taken(c)).expect("a free name")
-    }
-    pub fn upload(local: &Path, dir_url: &str) -> std::io::Result<()> { if is_sftp(dir_url) { sftp::upload(local, dir_url) } else { Err(unsupported()) } }
-    pub fn upload_tree(local: &Path, dir_url: &str) -> std::io::Result<()> { if is_sftp(dir_url) { sftp::upload_tree(local, dir_url) } else { Err(unsupported()) } }
-}

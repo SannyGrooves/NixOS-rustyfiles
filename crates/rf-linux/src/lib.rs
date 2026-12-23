@@ -16,6 +16,7 @@ mod preview_media;
 mod devices;
 pub mod desktop_bus;
 mod exif;
+pub mod ftp;
 pub mod indexer;
 mod inotify;
 pub mod lockers;
@@ -25,6 +26,8 @@ pub mod nameindex;
 // Rust. The stubs that stood here left SFTP out and showed those texts in Turkish.
 pub mod look_decode;
 pub mod look_pdf;
+#[path = "../../rf-win/src/remote.rs"]
+pub mod remote;
 #[path = "../../rf-win/src/sftp.rs"]
 pub mod sftp;
 #[path = "../../rf-win/src/tr.rs"]

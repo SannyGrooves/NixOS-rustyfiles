@@ -54,7 +54,8 @@ impl Default for LookSettings {
         Self {
             look_system_wide: false,
             look_ignore_quicklook: false,
-            look_tray_icon: true,
+            // (on Linux it was no icon at all for long, and beside a rustyfiles window it looks like that one's)
+            look_tray_icon: !cfg!(target_os = "linux"),
             look_backdrop: LookBackdrop::Mica,
             look_backdrop_color: None,
             look_topmost: false,

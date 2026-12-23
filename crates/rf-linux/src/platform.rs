@@ -5234,12 +5234,40 @@ pub mod shell {
         }
     }
 
+    /// How a terminal is told to run a command, after the arguments that name its folder.
+    fn run_args(program: &str) -> &'static [&'static str] {
+        match Path::new(program).file_name().and_then(|n| n.to_str()).unwrap_or(program) {
+            "gnome-terminal" | "wezterm" => &["--"],
+            "xfce4-terminal" => &["-x"],
+            "kitty" | "foot" => &[],
+            _ => &["-e"],
+        }
+    }
+
     pub fn open_terminal(dir: &Path) -> anyhow::Result<()> {
+        start_terminal(dir, &[])
+    }
+
+    /// A terminal whose shell is the administrator's. The password is asked in the terminal itself, by `sudo`.
+    pub fn open_terminal_admin(dir: &Path) -> anyhow::Result<()> {
+        let shell: &[&str] = if crate::on_path("sudo") {
+            &["sudo", "-s"]
+        } else if crate::on_path("doas") {
+            &["doas", "-s"]
+        } else {
+            &["su"]
+        };
+        start_terminal(dir, shell)
+    }
+
+    fn start_terminal(dir: &Path, command: &[&str]) -> anyhow::Result<()> {
         let wanted = std::env::var("TERMINAL").ok();
         let installed = |p: &str| if p.contains('/') { Path::new(p).is_file() } else { crate::on_path(p) };
         let program = terminal_program(wanted.as_deref(), &installed).ok_or_else(|| anyhow::anyhow!("no terminal found (set $TERMINAL)"))?;
         let mut child = std::process::Command::new(&program)
             .args(terminal_args(&program, dir))
+            .args(if command.is_empty() { &[] } else { run_args(&program) })
+            .args(command)
             .current_dir(dir)
             .stdin(std::process::Stdio::null())
             .stdout(std::process::Stdio::null())
@@ -5251,9 +5279,6 @@ pub mod shell {
             let _ = child.wait();
         });
         Ok(())
-    }
-    pub fn open_terminal_admin(_dir: &Path) -> anyhow::Result<()> {
-        anyhow::bail!("open_terminal_admin not implemented on Linux yet")
     }
     pub fn resolve_shell_path(_s: &str) -> Option<PathBuf> { None }
 

@@ -1133,12 +1133,8 @@ impl FolderView {
     }
 }
 
-/// The "Open in terminal" row with "as administrator" as its side button, not a row of its own. Linux has no administrator
-/// terminal to open (`rf_linux::shell::open_terminal_admin` fails), so there the row stands alone.
+/// The "Open in terminal" row with "as administrator" as its side button, not a row of its own.
 fn with_admin_terminal(row: Item, dir: &std::path::Path) -> Item {
-    if cfg!(target_os = "linux") {
-        return row;
-    }
     let d = dir.to_path_buf();
     row.side(L::ShieldCheck, terminal_labels().1, true, move |_, _| open_terminal_admin(d.clone()))
 }
@@ -2303,9 +2299,9 @@ pub(crate) fn open_terminal_admin(d: PathBuf) {
 }
 
 /// Whether a click on a terminal button opens the terminal as administrator: Ctrl+Shift held, as Ctrl+Shift+click runs a program
-/// elevated in Explorer (issue 4619). Linux has no administrator terminal to open (see `with_admin_terminal`), so there it never does.
+/// elevated in Explorer (issue 4619).
 pub(crate) fn wants_admin_terminal(m: &Modifiers) -> bool {
-    !cfg!(target_os = "linux") && m.control && m.shift
+    m.control && m.shift
 }
 
 /// A tab's terminal button: as administrator with Ctrl+Shift held ([`wants_admin_terminal`]), the plain terminal otherwise.
@@ -2701,8 +2697,8 @@ mod terminal_tests {
     fn only_ctrl_shift_click_opens_the_terminal_as_administrator() {
         use gpui::Modifiers;
         let held = |control, shift, alt| Modifiers { control, shift, alt, ..Default::default() };
-        assert_eq!(super::wants_admin_terminal(&held(true, true, false)), !cfg!(target_os = "linux"));
-        assert_eq!(super::wants_admin_terminal(&held(true, true, true)), !cfg!(target_os = "linux"));
+        assert!(super::wants_admin_terminal(&held(true, true, false)));
+        assert!(super::wants_admin_terminal(&held(true, true, true)));
         assert!(!super::wants_admin_terminal(&held(false, false, false)));
         assert!(!super::wants_admin_terminal(&held(true, false, false)), "Ctrl alone");
         assert!(!super::wants_admin_terminal(&held(false, true, false)), "Shift alone");

@@ -86,7 +86,17 @@ impl AudioSink for NullSink {
 #[cfg(windows)]
 pub use wasapi::wasapi_sink;
 
-#[cfg(not(windows))]
+#[cfg(target_os = "linux")]
+#[path = "pipe_sink.rs"]
+mod pipe_sink;
+
+/// The default output. (The name is the Windows one: the callers are the same on every system.)
+#[cfg(target_os = "linux")]
+pub fn wasapi_sink() -> anyhow::Result<Box<dyn AudioSink>> {
+    pipe_sink::open()
+}
+
+#[cfg(not(any(windows, target_os = "linux")))]
 pub fn wasapi_sink() -> anyhow::Result<Box<dyn AudioSink>> {
     anyhow::bail!("WASAPI audio output is Windows-only")
 }

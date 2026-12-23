@@ -4915,16 +4915,6 @@ pub mod recycle {
     }
 }
 
-pub mod rotate {
-    use std::path::Path;
-
-    pub fn can_rotate(_p: &Path) -> bool { false }
-    pub fn next_orientation(cur: u16, _clockwise: bool) -> u16 { cur }
-    pub fn rotate(_path: &Path, _clockwise: bool) -> anyhow::Result<()> {
-        anyhow::bail!("rotate not implemented on Linux yet")
-    }
-}
-
 pub mod runcmd {
     //! Running the program of a command typed into the address field (issue 3204: on Linux a typed program did nothing).
     use std::path::{Path, PathBuf};

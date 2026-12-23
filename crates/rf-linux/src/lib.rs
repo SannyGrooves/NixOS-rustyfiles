@@ -14,6 +14,7 @@ pub mod convert_video;
 pub mod convert_documents;
 mod preview_media;
 mod devices;
+mod exif;
 mod inotify;
 pub mod lockers;
 pub mod gvfs;
@@ -29,6 +30,7 @@ pub mod openwith;
 pub mod platform;
 pub mod recent;
 pub mod search;
+pub mod rotate;
 mod stubs;
 mod thumbnails;
 

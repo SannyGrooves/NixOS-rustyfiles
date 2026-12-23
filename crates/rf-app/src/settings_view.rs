@@ -823,6 +823,8 @@ fn icon_pack_dropdown(p: &Palette) -> AnyElement {
     let current = settings::icon_theme_pack();
     let label: SharedString = if current.is_empty() {
         t!("Yerel (varsayılan)").into()
+    } else if current == crate::icon_theme::DESKTOP_PACK {
+        t!("Masaüstünün simge teması").into()
     } else {
         current.clone().into()
     };
@@ -835,6 +837,14 @@ fn icon_pack_dropdown(p: &Palette) -> AnyElement {
                 s.icon_theme_pack.clear();
             });
         })];
+        if cfg!(target_os = "linux") {
+            out.push(Choice::new(t!("Masaüstünün simge teması"), current == crate::icon_theme::DESKTOP_PACK, |_, cx| {
+                settings::update(cx, |s| {
+                    s.icon_theme = IconThemePref::Freedesktop;
+                    s.icon_theme_pack = crate::icon_theme::DESKTOP_PACK.to_string();
+                });
+            }));
+        }
         for name in crate::icon_theme::available_packs() {
             let selected = name == current;
             let pack = name.clone();

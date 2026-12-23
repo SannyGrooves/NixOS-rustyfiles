@@ -42,6 +42,31 @@ fn themes_dir() -> Option<PathBuf> {
     crate::settings::app_dir().map(|d| d.join("icon-themes"))
 }
 
+/// The pack that is whatever icon theme the desktop uses, looked up where the desktop keeps its themes (Linux; elsewhere it is a
+/// pack that is not installed).
+pub const DESKTOP_PACK: &str = "desktop";
+
+/// The pack's name with [`DESKTOP_PACK`] replaced by the theme it stands for now. Pictures are kept by this name, so a theme chosen
+/// in the desktop's settings shows without a restart.
+pub fn named_pack(pack: &str) -> String {
+    #[cfg(target_os = "linux")]
+    if pack == DESKTOP_PACK {
+        return rf_win::accent::icon_theme().unwrap_or_else(|| "hicolor".to_string());
+    }
+    pack.to_string()
+}
+
+/// Where themes lie: the user's packs first, then (Linux) the folders of the icon theme specification.
+fn theme_roots() -> Vec<PathBuf> {
+    let mut roots: Vec<PathBuf> = themes_dir().into_iter().collect();
+    #[cfg(target_os = "linux")]
+    {
+        roots.extend(std::env::var_os("HOME").map(|h| Path::new(&h).join(".icons")));
+        roots.extend(rf_win::accent::data_dirs().into_iter().map(|d| d.join("icons")));
+    }
+    roots
+}
+
 /// Parsed packs are few and small; keep them instead of re-reading `index.theme` for every row.
 static THEME_CACHE: OnceLock<Mutex<HashMap<String, Option<(PathBuf, Theme)>>>> = OnceLock::new();
 /// Light/dark variant chosen for each selected pack and app appearance.
@@ -178,6 +203,10 @@ fn effective_pack(pack: &str) -> String {
     if pack.is_empty() {
         return String::new();
     }
+    // (the desktop's theme is a choice made there: no light or dark sister of it is looked for)
+    if pack == DESKTOP_PACK {
+        return named_pack(pack);
+    }
     let cache = EFFECTIVE_CACHE.get_or_init(|| Mutex::new(HashMap::new()));
     let key = (pack.to_owned(), crate::settings::effective_dark());
     if let Some(hit) = cache.lock().unwrap().get(&key) {
@@ -190,7 +219,7 @@ fn effective_pack(pack: &str) -> String {
 
 /// A pack name is a single folder name, never a path: a setting from an old config cannot escape `icon-themes`.
 fn pack_root(name: &str) -> Option<PathBuf> {
-    pack_root_in(themes_dir(), name)
+    theme_roots().into_iter().find_map(|root| pack_root_in(Some(root), name))
 }
 
 fn pack_root_in(root: Option<PathBuf>, name: &str) -> Option<PathBuf> {
@@ -530,7 +559,12 @@ pub fn image_names(cat: Category, ext: &str) -> Vec<&'static str> {
     if cat == Category::Folder && ext.is_empty() {
         FOLDER_NAMES.to_vec()
     } else {
-        vec![freedesktop_name(cat, ext)]
+        let name = freedesktop_name(cat, ext);
+        // The desktop's own theme has to serve every file: one without a picture of the type has the one of its kind.
+        #[cfg(target_os = "linux")]
+        return vec![name, freedesktop_name(cat, ""), "text-x-generic", "unknown"];
+        #[cfg(not(target_os = "linux"))]
+        vec![name]
     }
 }
 

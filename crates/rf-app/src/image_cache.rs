@@ -770,7 +770,7 @@ impl ImageCache {
         }
         let dark = crate::settings::effective_dark();
         let joined = names.join("\0");
-        let key = key_of(&[&"pack", &pack, &dark, &joined, &px]);
+        let key = key_of(&[&"pack", &crate::icon_theme::named_pack(pack), &dark, &joined, &px]);
         let pack = pack.to_string();
         let names: Vec<String> = names.iter().map(|n| (*n).to_string()).collect();
         self.pack_picture(key, move || {

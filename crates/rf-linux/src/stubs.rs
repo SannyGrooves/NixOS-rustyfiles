@@ -238,17 +238,18 @@ pub mod ctxmenu {
     pub fn parse_label(s: &str) -> (String, Option<String>, Option<char>) {
         (s.replace('&', ""), None, None)
     }
-    pub fn build(_owner: isize, _target: &ShellTarget, _extended: bool) -> anyhow::Result<(u64, Vec<ShellItem>)> {
-        Ok((0, Vec::new()))
+    pub fn build(_owner: isize, target: &ShellTarget, _extended: bool) -> anyhow::Result<(u64, Vec<ShellItem>)> {
+        Ok(crate::servicemenu::build(target))
     }
-    pub fn build_deferring(_owner: isize, _target: &ShellTarget) -> anyhow::Result<(u64, Vec<ShellItem>)> {
-        Ok((0, Vec::new()))
+    pub fn build_deferring(_owner: isize, target: &ShellTarget) -> anyhow::Result<(u64, Vec<ShellItem>)> {
+        Ok(crate::servicemenu::build(target))
     }
     pub fn fill_deferred(_session: u64) -> anyhow::Result<Vec<(u8, Vec<ShellItem>)>> {
         Ok(Vec::new())
     }
-    pub fn invoke(_owner: isize, _session: u64, _id: u32, _screen: (i32, i32)) -> anyhow::Result<MenuOutcome> {
-        Ok(MenuOutcome::Dismissed)
+    pub fn invoke(_owner: isize, session: u64, id: u32, _screen: (i32, i32)) -> anyhow::Result<MenuOutcome> {
+        crate::servicemenu::invoke(session, id)?;
+        Ok(MenuOutcome::Invoked(String::new()))
     }
     pub fn release(_session: u64) {}
     pub fn invoke_verb(_owner: isize, _target: &ShellTarget, _verb: &str, _screen: (i32, i32)) -> anyhow::Result<()> {

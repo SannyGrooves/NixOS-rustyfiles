@@ -153,7 +153,7 @@ pub(crate) struct Dirs {
 }
 
 impl Dirs {
-    fn from_env() -> Dirs {
+    pub(crate) fn from_env() -> Dirs {
         let home = std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default();
         let var = |name: &str| std::env::var_os(name).filter(|v| !v.is_empty());
         let list = |name: &str, default: &str| -> Vec<PathBuf> {
@@ -229,7 +229,7 @@ pub(crate) fn apps_for(ext: &str, dirs: &Dirs) -> Vec<Entry> {
 }
 
 /// The MIME type of an extension: the heaviest `*.ext` glob of shared-mime-info.
-fn mime_of(ext: &str, data: &[PathBuf]) -> Option<String> {
+pub(crate) fn mime_of(ext: &str, data: &[PathBuf]) -> Option<String> {
     let want = format!("*.{ext}");
     // (a case-sensitive glob that matches wins over a case-blind one of the same weight: `*.C` is C++, `*.c` is C)
     let mut best: Option<((u32, bool), String)> = None;
@@ -250,7 +250,7 @@ fn mime_of(ext: &str, data: &[PathBuf]) -> Option<String> {
 }
 
 /// `mime` and the types it is a kind of (`subclasses`), nearest first; every text type is also `text/plain`.
-fn with_parents(mime: &str, data: &[PathBuf]) -> Vec<String> {
+pub(crate) fn with_parents(mime: &str, data: &[PathBuf]) -> Vec<String> {
     let mut parents: HashMap<String, Vec<String>> = HashMap::new();
     for d in data {
         let Ok(text) = std::fs::read_to_string(d.join("mime/subclasses")) else { continue };
@@ -501,7 +501,7 @@ pub(crate) fn split_exec(exec: &str) -> Vec<String> {
 
 /// A program's icon as a 32 px BGRA picture: a path, or a theme name looked up in the hicolor theme and in
 /// pixmaps. Only PNGs are read (an icon that is only an SVG shows the menu's own program icon).
-fn find_icon(icon: &str, data: &[PathBuf]) -> Option<ShellIcon> {
+pub(crate) fn find_icon(icon: &str, data: &[PathBuf]) -> Option<ShellIcon> {
     if icon.is_empty() {
         return None;
     }

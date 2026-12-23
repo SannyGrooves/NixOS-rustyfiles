@@ -1,1 +1,191 @@
+# RustyFiles for NixOS
 
+A fast file manager written in Rust, packaged for NixOS and Linux, with the look of Windows File Explorer. It is the default file manager of [DAW-OS](https://github.com/SannyGrooves/Nix-DAW-OS), and works on other NixOS systems too.
+
+This is a fork of [gelenmedya/rustyfiles](https://github.com/gelenmedya/rustyfiles) (MIT licence), version 1.3.4-beta.2. Upstream calls its Linux version experimental, so please read [what does not work yet](#what-does-not-work-yet).
+
+<img alt="RustyFiles on DAW-OS: a dark window with tabs, an address bar, a toolbar, folders with blue glass icons and a preview pane" src="docs/nixos/images/desktop.png" width="100%">
+
+## What this fork adds
+
+- **A Nix package.** `nix run` starts it, and it finds its libraries and helper programs by itself.
+- **The Explorer look on Linux.** Toolbar pictures come from Microsoft's open-source [Fluent UI System Icons](https://github.com/microsoft/fluentui-system-icons) (MIT). No font, icon or logo of Windows is included.
+- **It follows your desktop:** icon theme, font, accent colour, dark and light mode, on KDE Plasma and GNOME.
+- **"Show in folder" from other programs**, such as your browser, opens the file manager that you chose.
+- **Defaults for every user.** A system can set them in `/etc/xdg/rustyfiles/settings.toml`. Your own settings always win.
+
+## Pictures
+
+The same folder after the desktop was switched to light:
+
+<img alt="RustyFiles in light mode, with a text file in the preview pane" src="docs/nixos/images/light.png" width="100%">
+
+| Right-click menu | Two folders side by side |
+|---|---|
+| <img alt="The right-click menu of a sound file" src="docs/nixos/images/menu.png"> | <img alt="Dual pane with two folders" src="docs/nixos/images/dual-pane.png"> |
+| **Grid with preview** | **Settings** |
+| <img alt="Pictures in grid view, one of them in the preview pane" src="docs/nixos/images/grid.png"> | <img alt="Settings, Appearance" src="docs/nixos/images/settings.png"> |
+
+All pictures were taken on DAW-OS in an emulator.
+
+## Install
+
+Try it, with [flakes](https://wiki.nixos.org/wiki/Flakes) turned on:
+
+```sh
+nix run github:SannyGrooves/NixOS-rustyfiles
+```
+
+The first start compiles the program. That takes about 16 minutes on four processor cores, and needs about 8 GB of memory.
+
+To install it on NixOS and open folders with it:
+
+```nix
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
+  inputs.rustyfiles.url = "github:SannyGrooves/NixOS-rustyfiles";
+
+  outputs = { nixpkgs, rustyfiles, ... }: {
+    nixosConfigurations.mypc = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        ./configuration.nix
+        {
+          environment.systemPackages = [ rustyfiles.packages.x86_64-linux.rustyfiles ];
+          xdg.mime.defaultApplications."inode/directory" = "com.rustyfiles.linux.desktop";
+
+          # The Windows Explorer look, with the icons of your desktop.
+          environment.etc."xdg/rustyfiles/settings.toml".text = ''
+            windows_file_explorer_theme = true
+            icon_theme = "freedesktop"
+            icon_theme_pack = "desktop"
+          '';
+        }
+      ];
+    };
+  };
+}
+```
+
+On DAW-OS there is nothing to install: choose it under **File manager** in the ISO DAW Builder.
+
+The folder [`v1`](v1/README.md) holds another package: the unchanged release 1.3.3 of upstream, with a NixOS module.
+
+## All features
+
+✅ works on Linux · 🟡 works, with a limit · ❌ not on Linux yet
+
+What was tried and what was only read in the code is written per feature in [docs/nixos/features.md](docs/nixos/features.md).
+
+### Browse
+
+| | Feature |
+|---|---|
+| ✅ | Tabs that you can reorder, pin, name and reopen; sessions with all tabs and panes |
+| ✅ | Dual pane, with a comparison of both folders |
+| ✅ | Views: details, list, cards, grid, photos and columns; grouping and sorting by several columns |
+| ✅ | Sidebar with pinned folders, drives with free space, tags and the Recycle Bin |
+| ✅ | Preview pane for pictures, text and code; the Shelf to collect files from several folders |
+| ✅ | Address bar that also takes commands; command palette (`F1`); history and quick jump |
+| ✅ | Changes by other programs show at once |
+| ✅ | 49 languages, dark and light mode, colour themes, icon themes and your own font |
+| ❌ | Columns for the length, artist or camera of a file |
+
+### Work with files
+
+| | Feature |
+|---|---|
+| ✅ | Copy, move and delete with progress and a choice when names are the same |
+| ✅ | Undo and redo; Recycle Bin with restore, shared with other Linux programs |
+| ✅ | Rename many files at once; rules that sort a folder, with a preview before anything moves |
+| ✅ | Folder sizes, disk usage as a map, duplicate files, checksums |
+| ✅ | Properties with owner and permissions |
+| ✅ | Git state of files, when `git` is installed |
+| ✅ | Archives open like folders: ZIP, 7z, RAR, tar and ISO. Create and change ZIP, 7z and tar |
+| ✅ | Convert pictures, documents, tables and archives |
+| 🟡 | Copy and paste: inside RustyFiles only, not with other programs |
+| ❌ | Dragging files from the list |
+| ❌ | Converting sound and video; rotating pictures |
+
+### Open and find
+
+| | Feature |
+|---|---|
+| ✅ | Open files with the default program or another one; open a terminal in the folder |
+| ✅ | Be the default file manager, and answer "Show in folder" of other programs |
+| ✅ | Search by name in a folder and everything below it |
+| ✅ | DirectLook: `Space` shows a picture, text, code or the contents of an archive |
+| 🟡 | Thumbnails: pictures always; video, PDF and office files need a program that makes them |
+| ❌ | Playing sound and video, and showing PDF and office files, in the preview |
+| ❌ | An index of all drives, and a key that opens quick search from other programs |
+
+### Drives and network
+
+| | Feature |
+|---|---|
+| ✅ | Mount and eject drives and USB sticks |
+| ✅ | SFTP servers |
+| ✅ | Ferry: send files to RustyFiles on other computers in your network, encrypted |
+| 🟡 | Windows shares (SMB), WebDAV and NFS: need GVfs, and a saved login or guest access |
+| ❌ | FTP |
+
+### Desktop
+
+| | Feature |
+|---|---|
+| ✅ | Windows Explorer look, with the icons, font and colours of your desktop |
+| ✅ | Wayland and X11; graphics card or processor |
+| ✅ | Notifications, and starting when you sign in |
+| ✅ | Settings for every user, set by the system |
+| ❌ | Tray icon, progress on the taskbar, system sounds |
+| ❌ | Windows only: HyperGlass, the Dock, the Open and Save window of other programs, cloud drives |
+
+## Useful keys
+
+| Key | What it does | Key | What it does |
+|---|---|---|---|
+| `Ctrl+T`, `Ctrl+W` | New tab, close tab | `F2` | Rename |
+| `Ctrl+Shift+T` | Reopen a closed tab | `Ctrl+Shift+N` | New folder |
+| `Ctrl+Shift+D` | Dual pane | `Alt+P` | Preview pane |
+| `Alt+Left`, `Alt+Right` | Back, forward | `Space` | DirectLook |
+| `Ctrl+L` | Address bar | `Ctrl+F` | Search |
+| `Ctrl+Z`, `Ctrl+Y` | Undo, redo | `F1` | All commands |
+
+On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
+
+## What does not work yet
+
+- **Dragging files does nothing**, not even to a folder in the same window. Use cut and paste, or Dolphin.
+- **Files copied in RustyFiles cannot be pasted in other programs**, or the other way round.
+- **`Ctrl+Shift+1` to `6` do not change the view.** Use the **View** menu.
+- It was tried in an emulator, not on real hardware.
+- It does not update itself. A new version comes with your system.
+
+The full list with the next steps is in [docs/nixos/todo.md](docs/nixos/todo.md).
+
+## Documentation
+
+| Page | About |
+|---|---|
+| [Architecture](docs/nixos/architecture.md) | How the parts fit together, with a diagram |
+| [Development](docs/nixos/development.md) | Set up, build, test, and bring a new version to DAW-OS |
+| [Features](docs/nixos/features.md) | Every feature on Linux, and how far it was checked |
+| [Explorer look](docs/nixos/theme-gui.md) | Icons, fonts, colours and system defaults |
+| [To do](docs/nixos/todo.md) | What is missing, most important first |
+
+Build it from source:
+
+```sh
+git clone https://github.com/SannyGrooves/NixOS-rustyfiles
+cd NixOS-rustyfiles
+nix develop
+cargo build --locked -p rf-app --bin rustyfiles
+```
+
+## Windows and macOS
+
+This fork is about Linux. For Windows and macOS, use the releases of [the original project](https://github.com/gelenmedya/rustyfiles/releases/latest).
+
+## Credits and licence
+
+RustyFiles is made by [gelenmedya and contributors](https://github.com/gelenmedya/rustyfiles). MIT licence, see [LICENSE](LICENSE). Other people's work inside it is listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

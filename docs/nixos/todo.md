@@ -11,6 +11,11 @@ Most important first. The state of each feature is in [features.md](features.md)
   - Files: `crates/rf-linux/src/platform.rs` (`clipboard`). `rf-gpui` has the clipboard code; it needs `text/uri-list` and KDE's mark for cut files.
   - Done when: a file copied in RustyFiles can be pasted in Dolphin and the other way round, and a cut file is moved.
 
+- [ ] **`Ctrl+Shift+1` to `6` do not change the view.** Seen in the DAW-OS emulator; the View menu works. The likely cause, not confirmed: with Shift, Linux reports `!` or `@` instead of the number.
+  - Files: `crates/rf-app/src/actions.rs`, the keyboard code of `rf-gpui` for Linux.
+  - Done when: `Ctrl+Shift+2` shows the grid in the emulator, also with a Dutch keyboard.
+- [ ] **`Ctrl+Alt+T` opens KDE's terminal**, not RustyFiles' dark or light switch. Use Settings, Appearance.
+
 ## 2. Good to have in DAW-OS
 
 - [ ] **Thumbnails of video and PDF.** RustyFiles uses programs that bring a `.thumbnailer` file; KDE's do not.

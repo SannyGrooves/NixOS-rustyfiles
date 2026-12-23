@@ -1725,7 +1725,12 @@ fn text_convert_targets(items: &[PathBuf]) -> Vec<rf_convert::TextFormat> {
 /// file the converter reads.
 fn audio_convert_targets(items: &[PathBuf]) -> Vec<rf_convert::AudioFormat> {
     let exts: Vec<String> = items.iter().map(|p| rf_convert::ext_of(p)).collect();
-    rf_convert::audio_targets(exts.iter().map(String::as_str))
+    let mut targets = rf_convert::audio_targets(exts.iter().map(String::as_str));
+    // (AAC is made by Windows' encoder, and there is no other here)
+    if cfg!(target_os = "linux") {
+        targets.retain(|t| *t != rf_convert::AudioFormat::M4a);
+    }
+    targets
 }
 
 /// The "Dönüştür" submenu of audio files: one row a target format; Shift+click asks for the bitrate, rate, channels and the rest first.

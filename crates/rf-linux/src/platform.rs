@@ -4688,6 +4688,16 @@ pub mod recycle {
         empty_in(trash().as_ref())
     }
 
+    /// Empties the trash and counts what is left, as on Windows (issue 5160): the app says how many items stayed behind.
+    pub fn empty_verified(confirm: bool) -> rf_core::recycle_bin::EmptyReport {
+        struct Empty(bool);
+        impl rf_core::recycle_bin::EmptyBackend for Empty {
+            fn count(&self) -> anyhow::Result<u64> { info().map(|(n, _)| n) }
+            fn empty(&self) -> anyhow::Result<()> { empty(self.0) }
+        }
+        rf_core::recycle_bin::empty_through(&Empty(confirm))
+    }
+
     fn info_in(trash: Option<&Trash>) -> anyhow::Result<(u64, u64)> {
         let items = list_in(trash)?;
         Ok((items.len() as u64, items.iter().map(|i| i.size).sum()))

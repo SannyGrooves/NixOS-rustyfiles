@@ -14,6 +14,25 @@ A fast file manager written in Rust, packaged for NixOS and Linux, with the look
 - **"Show in folder" from other programs**, such as your browser, opens the file manager that you chose.
 - **Defaults for every user.** A system can set them in `/etc/xdg/rustyfiles/settings.toml`. Your own settings always win.
 
+## Fixed in the last update
+
+23 December 2026. These did not work on Linux before:
+
+| | Before | Now |
+|---|---|---|
+| **Sound and video** | DirectLook (`Space`) played without sound, and the preview pane did not play | Both play through PipeWire |
+| **Large photos** | DirectLook showed a small version | The whole picture, turned the way the camera was held |
+| **PDF files** | DirectLook called them damaged | All pages, one below the other |
+| **Dragging** | Did nothing | Moves files to a folder, copies with `Ctrl`, and drops them in other programs |
+| **Copy, cut and paste** | Inside RustyFiles only | Also to and from other programs, such as Dolphin |
+| **Converting sound** | Not possible | To MP3, FLAC and WAV, from the right-click menu |
+| **`Ctrl+Shift+1` to `6`** | Did nothing | Change the view, also with a Dutch keyboard |
+| **Network shares without GVfs** | "volume doesn't implement mount" | The message says that GVfs has to be turned on, and how on NixOS |
+
+Dragging to and pasting in other programs needs Wayland: see [what does not work yet](#what-does-not-work-yet).
+
+<img alt="A sound file playing in the preview pane, next to pictures of a video and a PDF file" src="docs/nixos/images/preview.png" width="100%">
+
 ## Pictures
 
 The same folder after the desktop was switched to light:
@@ -160,6 +179,7 @@ What was tried and what was only read in the code is written per feature in [doc
 | `Alt+Left`, `Alt+Right` | Back, forward | `Space` | DirectLook |
 | `Ctrl+L` | Address bar | `Ctrl+F` | Search |
 | `Ctrl+Z`, `Ctrl+Y` | Undo, redo | `F1` | All commands |
+| `Ctrl+Shift+1` to `6` | Change the view | `Ctrl` while dragging | Copy instead of move |
 
 On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 
@@ -167,6 +187,9 @@ On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 
 - **On X11 and on GNOME, copied files stay inside RustyFiles.** Copy and paste with other programs needs a Wayland desktop with the data-control protocol, such as KDE Plasma. On X11 files can also not be dragged to other programs.
 - **Dragging into a DAW was not tried**, only to folders and to Dolphin.
+- **Sound cannot be converted to M4A, and video not at all.**
+- **In DirectLook,** text in a PDF cannot be selected, and the file cannot be dragged out of the window.
+- WebDAV, NFS and pictures of office files were not tried.
 - It was tried in an emulator, not on real hardware.
 - It does not update itself. A new version comes with your system.
 

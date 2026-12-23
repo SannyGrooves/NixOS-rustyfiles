@@ -150,7 +150,7 @@ fn open_media(path: &std::path::Path) -> Opened {
                 (Kind::Audio(media), p)
             }
         },
-        Err(e) if rf_win::preview_host::is_playable(path) => {
+        Err(e) if WINDOWS_PLAYS && rf_win::preview_host::is_playable(path) => {
             log::info!("look: rf-player cannot open {}, Media Foundation: {e:#}", path.display());
             // the picture's size and rotation from rustdecoder's container parser, which reads what FilmCraft's does not (a
             // Sony camera's MP4 whose 'fl32' audio entry is longer than its table): without them the window and the video's
@@ -274,6 +274,9 @@ enum Kind {
     Rd(Box<Kind>, rd_video::Probe),
     Failed(String),
 }
+
+/// Whether the system has a player to fall back on when ours cannot play a file. (On Linux the preview pane's player is ours too.)
+const WINDOWS_PLAYS: bool = !cfg!(target_os = "linux");
 
 fn sink() -> Box<dyn AudioSink> {
     if std::env::var_os("RUSTYFILES_MUTE").is_some() {
@@ -566,7 +569,7 @@ impl MediaView {
                 if !windows_may {
                     log::info!("look: neither FilmCraft nor Windows decodes {}: {err}", v.path.display());
                     v.failed = Some(t!("Bu biçim desteklenmiyor (ne FilmCraft ne de Windows çözebildi)").to_string());
-                } else if rf_win::preview_host::is_playable(&v.path) {
+                } else if WINDOWS_PLAYS && rf_win::preview_host::is_playable(&v.path) {
                     log::info!("look: rf-player cannot decode {}, Media Foundation: {err}", v.path.display());
                     v.opened_at = Instant::now();
                     v.start_mf(cx);

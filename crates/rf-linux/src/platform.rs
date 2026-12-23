@@ -5561,7 +5561,17 @@ pub mod single_instance {
 pub mod sta {
     pub fn run(f: impl FnOnce(isize) + Send + 'static) { std::thread::spawn(move || f(0)); }
     pub fn run_drag(f: impl FnOnce(isize) + Send + 'static) { std::thread::spawn(move || f(0)); }
-    pub fn run_preview(f: impl FnOnce(isize) + Send + 'static) { std::thread::spawn(move || f(0)); }
+    /// One after another, on one thread: a pause must not overtake the play before it.
+    pub fn run_preview(f: impl FnOnce(isize) + Send + 'static) {
+        type Job = Box<dyn FnOnce(isize) + Send>;
+        static QUEUE: std::sync::OnceLock<std::sync::mpsc::Sender<Job>> = std::sync::OnceLock::new();
+        let queue = QUEUE.get_or_init(|| {
+            let (tx, rx) = std::sync::mpsc::channel::<Job>();
+            std::thread::spawn(move || rx.into_iter().for_each(|job| job(0)));
+            tx
+        });
+        let _ = queue.send(Box::new(f));
+    }
     pub fn run_clipboard(f: impl FnOnce(isize) + Send + 'static) { std::thread::spawn(move || f(0)); }
     pub fn run_menu(f: impl FnOnce(isize) + Send + 'static) { std::thread::spawn(move || f(0)); }
     pub fn call<R: Send + 'static>(limit: std::time::Duration, f: impl FnOnce() -> R + Send + 'static) -> Option<R> {

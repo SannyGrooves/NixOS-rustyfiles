@@ -10,6 +10,7 @@ mod ops;
 pub mod collate;
 pub mod convert_audio;
 pub mod convert_documents;
+mod preview_media;
 mod devices;
 mod inotify;
 pub mod lockers;

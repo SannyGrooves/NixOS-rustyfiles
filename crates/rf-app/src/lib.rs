@@ -16,6 +16,8 @@ mod file_manager_service;
 #[cfg(target_os = "linux")]
 mod linux_drag;
 #[cfg(target_os = "linux")]
+mod linux_video;
+#[cfg(target_os = "linux")]
 pub use linux_stubs::{dock, shell, video_thumb};
 #[cfg(target_os = "linux")]
 pub(crate) use linux_stubs::{

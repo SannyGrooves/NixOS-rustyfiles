@@ -9,6 +9,8 @@ publish.workspace = true
 [target.'cfg(target_os = "linux")'.dependencies]
 rf-core.workspace = true
 rf-convert.workspace = true
+# the preview pane's player (preview_media.rs)
+rf-player.workspace = true
 anyhow.workspace = true
 log.workspace = true
 dirs.workspace = true

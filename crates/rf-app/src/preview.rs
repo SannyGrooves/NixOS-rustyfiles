@@ -168,6 +168,9 @@ struct PlayerUi {
     bar: std::rc::Rc<std::cell::Cell<Option<Bounds<Pixels>>>>,
     /// Where the first play starts (the place this file was left at), until it has been used.
     resume_at: Option<f64>,
+    /// The video's pictures, drawn by the pane.
+    #[cfg(target_os = "linux")]
+    frames: Option<Entity<crate::linux_video::VideoBox>>,
     _poll: Option<Task<()>>,
 }
 
@@ -427,6 +430,7 @@ impl Preview {
                     )
                     .size_full(),
                 )
+                .children(self.video_frames())
                 .into_any_element()
         } else if handler {
             let me = cx.entity().downgrade();
@@ -739,6 +743,21 @@ impl Preview {
         is_playable_entry(path, e, self.ts_video.as_ref())
     }
 
+    /// What is drawn in the video's box: nothing where the system's player puts a window over it.
+    fn video_frames(&self) -> Option<AnyElement> {
+        #[cfg(target_os = "linux")]
+        return self.player.as_ref()?.frames.clone().map(IntoElement::into_any_element);
+        #[cfg(not(target_os = "linux"))]
+        None
+    }
+
+    /// (no window handle is a number on Wayland: the player only has to tell our windows apart)
+    #[cfg(target_os = "linux")]
+    fn owner(window: &Window) -> Option<isize> {
+        Some(Window::window_handle(window).window_id().as_u64() as isize)
+    }
+
+    #[cfg(not(target_os = "linux"))]
     fn owner(window: &Window) -> Option<isize> {
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
         match HasWindowHandle::window_handle(window).map(|h| h.as_raw()) {
@@ -787,7 +806,17 @@ impl Preview {
         let Some((path, _)) = self.target.clone() else { return };
         let Some(media) = self.real_of(&path) else { return };
         let resume_at = self.resume.as_ref().filter(|r| r.0 == path).map(|r| r.1);
-        let pl = self.player.get_or_insert_with(|| PlayerUi { path: path.clone(), started: false, rect: None, state: None, bar: Default::default(), resume_at, _poll: None });
+        let pl = self.player.get_or_insert_with(|| PlayerUi {
+            path: path.clone(),
+            started: false,
+            rect: None,
+            state: None,
+            bar: Default::default(),
+            resume_at,
+            #[cfg(target_os = "linux")]
+            frames: None,
+            _poll: None,
+        });
         let playing = pl.state.is_some_and(|s| s.playing);
         if playing {
             rf_win::sta::run_preview(|_| rf_win::preview_host::media_pause());
@@ -807,6 +836,10 @@ impl Preview {
         } else {
             // the video box takes its place on the next frame and starts playback there
             pl.started = true;
+            #[cfg(target_os = "linux")]
+            {
+                pl.frames = Some(cx.new(crate::linux_video::VideoBox::new));
+            }
         }
         if pl._poll.is_none() {
             pl._poll = Some(cx.spawn(async move |this, cx| {
@@ -1627,6 +1660,7 @@ impl Preview {
                     )
                     .size_full(),
                 )
+                .children(self.video_frames())
                 .into_any_element()
         } else if handler {
             // a Windows preview handler draws here (in its own window, kept over this box)

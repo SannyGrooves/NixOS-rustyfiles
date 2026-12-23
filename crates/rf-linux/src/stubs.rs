@@ -953,12 +953,7 @@ pub mod preview_host {
     use std::path::Path;
     #[derive(Debug, Clone, Copy, Default)]
     pub struct Colors { pub background: u32, pub text: u32 }
-    #[derive(Debug, Clone, Copy, PartialEq, Default)]
-    pub struct MediaState {
-        pub playing: bool,
-        pub position: f64,
-        pub duration: f64,
-    }
+    pub use crate::preview_media::*;
     #[derive(Debug, Clone, Copy, PartialEq, Eq)]
     pub enum MediaEvent { Playing(bool), DoubleClick }
     #[derive(Debug, Clone, PartialEq, Eq)]
@@ -970,24 +965,12 @@ pub mod preview_host {
     }
     pub fn handler_for(_path: &Path) -> Option<u32> { None }
     pub fn lookup_handler(_path: &Path) -> HandlerLookup { HandlerLookup::None }
-    pub fn is_playable(_path: &Path) -> bool { false }
     pub fn mf_decodes(_codec: &str) -> bool { false }
-    pub fn begin_show(_hwnd: isize) -> u64 { 0 }
     pub fn show_gen(_epoch: u64, _hwnd: isize, _path: &Path, _rect: [i32; 4], _colors: &Colors) -> bool { false }
     pub fn reposition(_rect: [i32; 4]) {}
-    pub fn hide() {}
-    pub fn release_paths(_paths: &[std::path::PathBuf], _limit: std::time::Duration) -> bool { true }
-    pub fn detach_for_hide() {}
-    pub fn hide_for_owner(_hwnd: isize) {}
-    pub fn detach_from(_hwnd: isize) {}
+    pub fn detach_from(owner: isize) { hide_for_owner(owner); }
     pub fn set_media_events(_cb: impl Fn(MediaEvent) + Send + 'static) {}
-    pub fn media_play(_hwnd: isize, _path: &Path, _rect: Option<[i32; 4]>) {}
-    pub fn media_play_from(_hwnd: isize, _path: &Path, _rect: Option<[i32; 4]>, _from: Option<f64>) {}
-    pub fn media_pause() {}
     pub fn media_toggle() -> Option<bool> { None }
-    pub fn media_seek(_fraction: f64) {}
-    pub fn media_reposition(_rect: [i32; 4]) {}
-    pub fn media_state() -> Option<MediaState> { None }
     pub fn media_set_sound(_volume: f32, _muted: bool) {}
 }
 

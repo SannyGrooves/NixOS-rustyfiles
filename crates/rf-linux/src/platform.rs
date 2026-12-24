@@ -36,10 +36,10 @@ pub mod accent {
     // The desktop's accent colour (issue 2): KDE's AccentColor, a pywal palette (the colour a riced Hyprland or Sway desktop is
     // drawn in), GNOME's accent-color. Files are read at once; GNOME's setting needs `gsettings`, asked on a thread of its own so the
     // first paint never waits for it (the next paint has it).
-    static GNOME: std::sync::OnceLock<Gnome> = std::sync::OnceLock::new();
+    static GNOME: parking_lot::Mutex<Option<Gnome>> = parking_lot::Mutex::new(None);
     static ASKED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-    #[derive(Clone, Default)]
+    #[derive(Debug, Clone, Default, PartialEq)]
     struct Gnome {
         accent: Option<u32>,
         dark: Option<bool>,
@@ -184,22 +184,35 @@ pub mod accent {
     }
 
     fn gnome() -> Gnome {
-        if let Some(v) = GNOME.get() {
+        if let Some(v) = GNOME.lock().as_ref() {
             return v.clone();
         }
         if !ASKED.swap(true, Ordering::Relaxed) {
-            std::thread::spawn(|| {
-                let ask = |key: &str| {
-                    std::process::Command::new("gsettings").args(["get", "org.gnome.desktop.interface", key]).stderr(std::process::Stdio::null()).output().ok()
-                        .filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-                };
-                let accent = ask("accent-color").and_then(|n| gnome_named(&n));
-                let dark = ask("color-scheme").map(|s| s.contains("dark"));
-                let icons = ask("icon-theme").map(|n| n.trim_matches('\'').to_string()).filter(|n| !n.is_empty());
-                let _ = GNOME.set(Gnome { accent, dark, icons });
-            });
+            std::thread::spawn(reread_gnome);
         }
         Gnome::default()
+    }
+
+    /// Asks GNOME for its settings again; true when they are not the ones read before. It waits for `gsettings`: never call it on the
+    /// interface thread.
+    pub fn reread_gnome() -> bool {
+        let now = gnome_from(|key| {
+            std::process::Command::new("gsettings").args(["get", "org.gnome.desktop.interface", key]).stderr(std::process::Stdio::null()).output().ok()
+                .filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        });
+        let changed = GNOME.lock().replace(now.clone()) != Some(now);
+        if changed {
+            forget();
+        }
+        changed
+    }
+
+    fn gnome_from(ask: impl Fn(&str) -> Option<String>) -> Gnome {
+        Gnome {
+            accent: ask("accent-color").and_then(|n| gnome_named(&n)),
+            dark: ask("color-scheme").map(|s| s.contains("dark")),
+            icons: ask("icon-theme").map(|n| n.trim_matches('\'').to_string()).filter(|n| !n.is_empty()),
+        }
     }
 
     fn luminance(c: u32) -> f32 {
@@ -218,7 +231,7 @@ pub mod accent {
 
     fn desktop() -> Desktop {
         let mut last = LAST.lock();
-        let gnome_now = GNOME.get().is_some();
+        let gnome_now = GNOME.lock().is_some();
         if let Some((at, d, had_gnome)) = last.as_ref() {
             if at.elapsed() < std::time::Duration::from_secs(3) && *had_gnome == gnome_now {
                 return d.clone();
@@ -233,7 +246,7 @@ pub mod accent {
             font: value("General", "font").and_then(|f| family_of(&f)),
             colors: kde.iter().find_map(|text| kde_colors(text, scheme_file)),
         };
-        *last = Some((std::time::Instant::now(), now.clone(), GNOME.get().is_some()));
+        *last = Some((std::time::Instant::now(), now.clone(), gnome_now));
         now
     }
 
@@ -309,6 +322,14 @@ pub mod accent {
             let bg = kde_value_in(text, "Colors:Window", "BackgroundNormal").and_then(|v| rgb_of(&v)).unwrap();
             assert!(luminance(bg) < 0.5);
             assert_eq!(kde_value_in(text, "Colors:View", "BackgroundNormal"), None);
+        }
+
+        #[test]
+        fn gnomes_settings_are_read() {
+            let light = gnome_from(|key| Some(match key { "accent-color" => "'orange'", "color-scheme" => "'prefer-light'", _ => "'Adwaita'" }.to_string()));
+            assert_eq!(light, Gnome { accent: Some(0xED5B00), dark: Some(false), icons: Some("Adwaita".into()) });
+            assert_eq!(gnome_from(|key| (key == "color-scheme").then(|| "'prefer-dark'".to_string())), Gnome { accent: None, dark: Some(true), icons: None });
+            assert_eq!(gnome_from(|_| None), Gnome::default());
         }
 
         #[test]
@@ -5258,7 +5279,7 @@ pub mod shell {
     }
     /// The terminal programs tried when `$TERMINAL` names none, in the order they are preferred: the desktop's own first,
     /// then the common ones.
-    const TERMINALS: &[&str] = &["x-terminal-emulator", "gnome-terminal", "konsole", "xfce4-terminal", "alacritty", "kitty", "wezterm", "foot", "xterm"];
+    const TERMINALS: &[&str] = &["x-terminal-emulator", "gnome-terminal", "ptyxis", "kgx", "konsole", "xfce4-terminal", "alacritty", "kitty", "wezterm", "foot", "xterm"];
 
     /// The terminal to start: `$TERMINAL` when it is set and installed (the user's own choice), else the first of
     /// [`TERMINALS`] that is. `installed` says whether a program is there (the tests give their own answer).
@@ -5279,6 +5300,9 @@ pub mod shell {
         let d = dir.to_string_lossy().into_owned();
         match Path::new(program).file_name().and_then(|n| n.to_str()).unwrap_or(program) {
             "gnome-terminal" | "xfce4-terminal" => vec!["--working-directory".into(), d],
+            // GNOME's terminals of today: Ptyxis, and Console, whose program is kgx
+            "ptyxis" => vec!["--new-window".into(), "--working-directory".into(), d],
+            "kgx" => vec!["--working-directory".into(), d],
             "konsole" => vec!["--workdir".into(), d],
             "wezterm" => vec!["start".into(), "--cwd".into(), d],
             "kitty" => vec!["--directory".into(), d],
@@ -5291,7 +5315,7 @@ pub mod shell {
     /// How a terminal is told to run a command, after the arguments that name its folder.
     fn run_args(program: &str) -> &'static [&'static str] {
         match Path::new(program).file_name().and_then(|n| n.to_str()).unwrap_or(program) {
-            "gnome-terminal" | "wezterm" => &["--"],
+            "gnome-terminal" | "ptyxis" | "kgx" | "wezterm" => &["--"],
             "xfce4-terminal" => &["-x"],
             "kitty" | "foot" => &[],
             _ => &["-e"],
@@ -5414,6 +5438,8 @@ pub mod shell {
             // the desktop's own comes before the rest of the list
             assert_eq!(terminal_program(None, &|p| p == "xterm" || p == "x-terminal-emulator").as_deref(), Some("x-terminal-emulator"));
             assert_eq!(terminal_program(Some("konsole"), &|_| false), None);
+            // GNOME's own, not the bare xterm that is often there too
+            assert_eq!(terminal_program(None, &|p| p == "xterm" || p == "ptyxis").as_deref(), Some("ptyxis"));
         }
 
         #[test]
@@ -5421,6 +5447,7 @@ pub mod shell {
             let d = Path::new("/tmp/a folder");
             assert_eq!(terminal_args("gnome-terminal", d), ["--working-directory", "/tmp/a folder"]);
             assert_eq!(terminal_args("/usr/bin/konsole", d), ["--workdir", "/tmp/a folder"]);
+            assert_eq!(terminal_args("ptyxis", d), ["--new-window", "--working-directory", "/tmp/a folder"]);
             assert_eq!(terminal_args("wezterm", d), ["start", "--cwd", "/tmp/a folder"]);
             assert_eq!(terminal_args("alacritty", d), ["--working-directory", "/tmp/a folder"]);
             // a terminal we know nothing special about opens where it is started

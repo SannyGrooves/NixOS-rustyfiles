@@ -99,7 +99,7 @@ pub fn follow_system_accent(cx: &mut App) {
     use futures::StreamExt as _;
     let (tx, mut rx) = futures::channel::mpsc::unbounded::<()>();
     #[cfg(target_os = "linux")]
-    let wal_tx = tx.clone();
+    let (wal_tx, gnome_tx) = (tx.clone(), tx.clone());
     let watch = rf_win::desktop::regnotify::watch_keys_with(
         &[r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"],
         false,
@@ -120,17 +120,31 @@ pub fn follow_system_accent(cx: &mut App) {
                 let _ = tx.unbounded_send(());
             }).ok())
     };
+    // GNOME keeps its settings in ~/.config/dconf: light or dark, the accent colour and the icons are asked for again after a write
+    // there (on the watch's own thread). Its signal for light and dark comes before that answer, so the look is made again here.
+    #[cfg(target_os = "linux")]
+    let gnome = std::env::var_os("XDG_CONFIG_HOME")
+        .map(std::path::PathBuf::from)
+        .or_else(|| std::env::var_os("HOME").map(|h| std::path::PathBuf::from(h).join(".config")))
+        .map(|d| d.join("dconf"))
+        .filter(|d| d.is_dir())
+        .and_then(|d| rf_win::watch::watch_dir(&d, std::time::Duration::from_millis(100), move || {
+            if rf_win::accent::reread_gnome() {
+                let _ = gnome_tx.unbounded_send(());
+            }
+        }).ok());
     cx.spawn(async move |cx| {
         let _watch = watch;
         #[cfg(target_os = "linux")]
-        let _wal = wal;
+        let _watches = (wal, gnome);
         while rx.next().await.is_some() {
             // (Windows writes several values in a row: one look after they settle; on Linux the watch already waited for that)
             if !cfg!(target_os = "linux") {
                 cx.background_executor().timer(std::time::Duration::from_millis(150)).await;
             }
             while rx.try_recv().is_ok() {}
-            if reread_system_accent() {
+            // (on Linux light and dark or the icons may be what changed)
+            if reread_system_accent() || cfg!(target_os = "linux") {
                 log::info!("theme: Windows' accent colour changed");
                 let _ = cx.update(|cx| {
                     crate::settings::apply_window_theme(cx);

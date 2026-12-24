@@ -42,7 +42,7 @@ The last column says how far it was checked:
 |---|---|---|---|
 | Open with the default program | Works, through `xdg-open` | `platform.rs` `shell` | code |
 | Open with another program | Works, from the installed menu entries | `openwith.rs` | code |
-| Open a terminal here | Works; as administrator with `sudo` in the terminal | `platform.rs` `shell` | seen (Konsole) |
+| Open a terminal here | Works; as administrator with `sudo` in the terminal | `platform.rs` `shell` | seen (Konsole, and Ptyxis on GNOME) |
 | Be the default file manager | Works, through `xdg-mime` | `stubs.rs` `default_fm` | seen, tests |
 | "Show in folder" of other programs | Works (this fork) | `file_manager_service.rs` | seen |
 | Search by name in a folder | Works, walks the folder each time | `search.rs` | tests |

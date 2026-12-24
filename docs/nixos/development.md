@@ -93,5 +93,5 @@ DAW-OS pins one commit of this fork. The commit has to be on GitHub.
 
 - **Other NixOS systems:** use `nixosModules.default` of this flake (`nix/module.nix`) or `packages.<system>.rustyfiles`, or call `nix/package.nix` with a nixpkgs that has `rustPackages_1_100`.
 - **Other distributions:** the program needs `libxkbcommon`, `libwayland-client`, `libGL` and `libvulkan` when it starts, and uses `gio`, `gsettings`, `gdbus`, `notify-send`, `ffmpeg`, `pw-play`, `udisksctl`, `xdg-mime` and `xdg-open` when they are there. Install the menu entry as `com.rustyfiles.linux.desktop`; the program looks for that name.
-- **Other desktops:** colours, icons and font come from KDE's `kdeglobals`, then from GNOME's settings. A desktop with neither gets the program's own look. The code is `accent` in `crates/rf-linux/src/platform.rs`.
+- **Other desktops:** colours, icons and font come from KDE's `kdeglobals`, then from GNOME's settings, which are read again when `~/.config/dconf` changes. A desktop with neither gets the program's own look. The code is `accent` in `crates/rf-linux/src/platform.rs`.
 - **ARM64:** `cargo check --target aarch64-unknown-linux-gnu` passes (24 December 2026). Nobody has built the package or run it there yet.

@@ -213,6 +213,7 @@ On DAW-OS, `Meta+E` (the Windows key and E) opens RustyFiles.
 ## What does not work yet
 
 - **On X11 and on GNOME, copied files stay inside RustyFiles.** Copy and paste with other programs needs a Wayland desktop with the data-control protocol, such as KDE Plasma. On X11 files can also not be dragged to other programs.
+- **On GNOME, `Meta+Space` does not open quick search from other programs.** That key works on KDE Plasma only. The tray icon and progress on the dock were not tried on GNOME.
 - **Dragging into a DAW was not tried**, only to folders and to Dolphin.
 - **Rules that sort a folder** find no files on Linux.
 - **Commands of KDE programs** show when they are plain menu files. Those that are plug-ins, such as Ark's, do not.
